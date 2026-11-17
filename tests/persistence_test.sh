@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 # Restart test: enroll a bisht, destroy the container, start a fresh one, and check the bisht
-# is restored from Cloud Storage and still verifies. Uses fake-gcs-server as a local stand-in
-# for Google Cloud Storage, so no Google account or billing is involved.
+# is restored from Cloud Storage and still verifies. A local GCS emulator (gcp-storage-emulator, or
+# fake-gcs-server in Docker) stands in for Google Cloud Storage: no Google account or billing.
 #
 # Usage: tests/persistence_test.sh <image> <photos_dir>
 #   photos_dir must contain B01_P1_*.jpg (enrollment) and B01_P2_L1_Z2.jpg, B03_P1_L1_Z2.jpg (checks).
 set -euo pipefail
 IMAGE=${1:?image}; PHOTOS=${2:?photos dir}
 PORT=8081; GCS=4443; URL=http://127.0.0.1:$PORT
-cleanup() { docker rm -f khatm-gcs khatm-app >/dev/null 2>&1 || true; }
+EMU_PID=""
+cleanup() { docker rm -f khatm-gcs khatm-app >/dev/null 2>&1 || true; [ -n "$EMU_PID" ] && kill $EMU_PID 2>/dev/null || true; }
 trap cleanup EXIT
 cleanup
 
-docker run -d --name khatm-gcs --network host fsouza/fake-gcs-server \
-  -scheme http -port $GCS -public-host 127.0.0.1:$GCS >/dev/null
+# GCS emulator: the Python gcp-storage-emulator if installed, otherwise fake-gcs-server in Docker.
+if command -v gcp-storage-emulator >/dev/null; then
+  gcp-storage-emulator start --host 127.0.0.1 --port $GCS --in-memory >/tmp/khatm-gcs-emulator.log 2>&1 &
+  EMU_PID=$!
+else
+  docker run -d --name khatm-gcs --network host fsouza/fake-gcs-server \
+    -scheme http -port $GCS -public-host 127.0.0.1:$GCS >/dev/null
+fi
+for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:$GCS && break; sleep 1; done
 
 start_app() {
   docker run -d --name khatm-app --network host -e PORT=$PORT \
