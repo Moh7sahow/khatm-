@@ -12,11 +12,11 @@ from pathlib import Path
 
 import cv2
 import qrcode
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import config, db, vision
+from . import config, db, storage, vision
 
 STATIC = Path(__file__).resolve().parent / "static"
 ADMIN_PIN = os.environ.get("KHATM_ADMIN_PIN", "")
@@ -25,11 +25,32 @@ app = FastAPI(title="Khatm")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
+STORAGE_STATUS = {"backend": "local", "ok": True, "restored": 0, "error": None}
+
+
 @app.on_event("startup")
 def _startup() -> None:
     for d in (config.IMAGES_DIR, config.FEATURES_DIR):
         d.mkdir(parents=True, exist_ok=True)
+    if os.environ.get("KHATM_GCS_BUCKET"):
+        STORAGE_STATUS["backend"] = "gcs"
+        try:
+            STORAGE_STATUS["restored"] = storage.restore()
+        except Exception as e:  # keep serving; the health endpoint shows the problem
+            STORAGE_STATUS.update(ok=False, error=f"{type(e).__name__}: {e}")
     db.init()
+
+
+def backup(tasks: BackgroundTasks, *paths: Path) -> None:
+    if STORAGE_STATUS["backend"] == "gcs" and STORAGE_STATUS["ok"]:
+        tasks.add_task(storage.push, [config.DB_PATH, *paths])
+
+
+@app.get("/api/health")
+def health():
+    with db.session() as con:
+        n = con.execute("SELECT COUNT(*) FROM bishts").fetchone()[0]
+    return {"ok": True, "bishts": n, "storage": STORAGE_STATUS}
 
 
 def require_admin(x_admin_pin: str = Header(default="")) -> None:
@@ -90,7 +111,7 @@ def guide_image(token: str):
 
 
 @app.post("/api/verify/{token}")
-async def verify(token: str, photo: UploadFile = File(...), demo: bool = Form(False)):
+async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(...), demo: bool = Form(False)):
     data = await photo.read()
     with db.session() as con:
         b = bisht_by_token(con, token)
@@ -131,6 +152,9 @@ async def verify(token: str, photo: UploadFile = File(...), demo: bool = Form(Fa
         viz_path = config.IMAGES_DIR / f"viz_{attempt_id}.jpg"
         viz_path.write_bytes(viz)
         out["visual"] = f"/api/attempt/{attempt_id}/visual.jpg"
+        backup(tasks, attempt_img, viz_path)
+    else:
+        backup(tasks, attempt_img)
     return out
 
 
@@ -151,10 +175,10 @@ def verifiers():
 
 
 @app.post("/api/enroll", dependencies=[Depends(require_admin)])
-async def enroll(artisan_name: str = Form(...), bisht_type: str = Form(""), zari_type: str = Form(""),
+async def enroll(tasks: BackgroundTasks, artisan_name: str = Form(...), bisht_type: str = Form(""), zari_type: str = Form(""),
                  notes: str = Form(""), verifier_id: int = Form(1), capture_type: str = Form("ambient"),
                  photos: list[UploadFile] = File(...)):
-    accepted, report = [], []
+    accepted, report, saved = [], [], []
     for f in photos:
         try:
             p = vision.prepare(vision.decode(await f.read()))
@@ -182,11 +206,13 @@ async def enroll(artisan_name: str = Form(...), bisht_type: str = Form(""), zari
             feat_path = config.FEATURES_DIR / f"{bisht_id}_ref{i}.pt"
             cv2.imwrite(str(img_path), p.img, [cv2.IMWRITE_JPEG_QUALITY, 92])
             vision.save_features(vision.reference_features(p), feat_path)
+            saved += [img_path, feat_path]
             con.execute("INSERT INTO reference_images (bisht_id, capture_type, image_path, features_path, blur, glare, "
                         "created_at) VALUES (?,?,?,?,?,?,?)",
                         (bisht_id, capture_type, str(img_path), str(feat_path), p.blur, p.glare, db.now()))
         db.audit(con, f"verifier:{verifier_id}", "enroll", bisht_id,
                  {"artisan": artisan_name.strip(), "references": len(accepted), "capture_type": capture_type})
+    backup(tasks, *saved)
     return {"bisht_id": bisht_id, "token": token, "verify_url": f"/verify/{token}",
             "qr": f"/api/qr/{token}.png", "photos": report}
 

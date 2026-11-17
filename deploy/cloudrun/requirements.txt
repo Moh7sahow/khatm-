@@ -1,0 +1,10 @@
+opencv-python-headless
+numpy
+lightglue @ git+https://github.com/cvg/LightGlue.git
+pillow
+pillow-heif
+fastapi
+uvicorn[standard]
+python-multipart
+qrcode[pil]
+google-cloud-storage
