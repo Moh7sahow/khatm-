@@ -1,11 +1,12 @@
-"""Evaluate matching on a folder of images named {BISHT}_{LIGHT}_{SHOT}.jpg.
+"""Evaluate matching on a folder of images named {BISHT}_{CONDITION}_{SHOT}.jpg,
+where CONDITION may span several parts (e.g. B03_P2_L1_Z2.jpg -> condition 'P2_L1').
 
 Usage: python evaluate.py <images_dir> <output_dir>
 
 Reports:
   1. All-pairs inlier counts, split into same-zone (genuine) vs different-zone (impostor).
-  2. Verification scenario: each query photo vs the reference photos of every zone taken
-     under the OTHER lighting; score = max inliers over that zone's references.
+  2. Verification scenario: each query photo vs the reference photos of every bisht taken
+     under a DIFFERENT condition; score = max inliers over that bisht's references.
 """
 from __future__ import annotations
 
@@ -24,8 +25,10 @@ USE_MASK = True
 
 
 def parse(name: str) -> tuple[str, str, str]:
-    bisht, light, shot = Path(name).stem.split("_")
-    return bisht, light, shot
+    """Split BISHT_<condition parts>_SHOT into (bisht, condition, shot).
+    The condition is everything between the first and last parts, e.g. 'P1_L2' or 'L1'."""
+    parts = Path(name).stem.split("_")
+    return parts[0], "_".join(parts[1:-1]), parts[-1]
 
 
 def draw_matches(img0, img1, res: M.MatchResult, path: Path, title: str) -> None:
