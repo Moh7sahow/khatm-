@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 import torch
-from lightglue import LightGlue, SuperPoint
+from lightglue import ALIKED, DISK, LightGlue, SuperPoint
 from lightglue.utils import rbd
 
 LONG_SIDE = 1600          # resize so the longest image side is this many pixels
@@ -17,8 +17,12 @@ ROTATIONS = (0, 90, 180, 270)
 
 torch.set_grad_enabled(False)
 _device = torch.device("cpu")
-_extractor = SuperPoint(max_num_keypoints=MAX_KEYPOINTS).eval().to(_device)
-_matcher = LightGlue(features="superpoint").eval().to(_device)
+# Feature extractor. Licences: superpoint = Magic Leap, non-commercial only;
+# aliked = BSD-3-Clause; disk = Apache-2.0. LightGlue itself is Apache-2.0.
+FEATURES = os.environ.get("KHATM_FEATURES", "superpoint")
+_EXTRACTORS = {"superpoint": SuperPoint, "aliked": ALIKED, "disk": DISK}
+_extractor = _EXTRACTORS[FEATURES](max_num_keypoints=MAX_KEYPOINTS).eval().to(_device)
+_matcher = LightGlue(features=FEATURES).eval().to(_device)
 
 
 @dataclass

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import pillow_heif
+import pi_heif
 import torch
 from PIL import Image, ImageOps
 
@@ -18,7 +18,7 @@ from . import config
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "engine"))
 import matcher as M  # noqa: E402
 
-pillow_heif.register_heif_opener()
+pi_heif.register_heif_opener()
 
 
 @dataclass

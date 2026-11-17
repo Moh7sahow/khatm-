@@ -8,6 +8,10 @@ ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir torch torchvision --index-url ${TORCH_INDEX}
 COPY deploy/cloudrun/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# --no-deps: LightGlue's own requirements pull the desktop opencv-python build, which needs
+# X11 libraries; its real runtime dependencies (torch, torchvision, kornia, numpy, opencv) are above.
+ARG LIGHTGLUE_URL=https://github.com/cvg/LightGlue/archive/refs/heads/main.zip
+RUN pip install --no-cache-dir --no-deps "lightglue @ ${LIGHTGLUE_URL}"
 
 ENV KHATM_DATA=/tmp/khatm \
     TORCH_HOME=/srv/.torch \

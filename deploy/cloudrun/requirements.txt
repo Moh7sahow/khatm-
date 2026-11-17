@@ -1,8 +1,8 @@
 opencv-python-headless
 numpy
-lightglue @ https://github.com/cvg/LightGlue/archive/refs/heads/main.zip
+kornia
 pillow
-pillow-heif
+pi-heif
 fastapi
 uvicorn[standard]
 python-multipart

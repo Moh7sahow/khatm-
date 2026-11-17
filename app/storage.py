@@ -29,8 +29,14 @@ def _get_bucket():
         import google.auth
         from google.cloud import storage
 
-        _, project = google.auth.default()
-        client = storage.Client(project=project)
+        if os.environ.get("STORAGE_EMULATOR_HOST"):  # local tests against fake-gcs-server
+            from google.auth.credentials import AnonymousCredentials
+
+            project = os.environ.get("GOOGLE_CLOUD_PROJECT", "khatm-test")
+            client = storage.Client(project=project, credentials=AnonymousCredentials())
+        else:
+            _, project = google.auth.default()
+            client = storage.Client(project=project)
         if name == "auto":
             name = f"{project}-khatm-data"
         bucket = client.bucket(name)

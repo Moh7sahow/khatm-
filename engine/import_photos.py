@@ -17,10 +17,10 @@ import sys
 from collections import defaultdict
 from pathlib import PurePosixPath, Path
 
-import pillow_heif
+import pi_heif
 from PIL import Image, ImageOps
 
-pillow_heif.register_heif_opener()
+pi_heif.register_heif_opener()
 
 BISHT_RE = re.compile(r"^[Bb](\d+)$")
 
