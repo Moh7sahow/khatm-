@@ -1,0 +1,229 @@
+"""Khatm web app: enrollment (verifier), certificate + verification (buyer), audit log.
+
+Run:  uvicorn app.main:app --host 0.0.0.0 --port 8000
+"""
+from __future__ import annotations
+
+import io
+import os
+import secrets
+import uuid
+from pathlib import Path
+
+import cv2
+import qrcode
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from . import config, db, vision
+
+STATIC = Path(__file__).resolve().parent / "static"
+ADMIN_PIN = os.environ.get("KHATM_ADMIN_PIN", "")
+
+app = FastAPI(title="Khatm")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    for d in (config.IMAGES_DIR, config.FEATURES_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+    db.init()
+
+
+def require_admin(x_admin_pin: str = Header(default="")) -> None:
+    if ADMIN_PIN and x_admin_pin != ADMIN_PIN:
+        raise HTTPException(401, "admin pin required")
+
+
+def bisht_by_token(con, token: str):
+    row = con.execute(
+        "SELECT b.*, v.name AS verifier_name, v.organization FROM bishts b JOIN verifiers v ON v.id = b.verifier_id "
+        "WHERE b.qr_token = ?", (token,)).fetchone()
+    if not row:
+        raise HTTPException(404, "unknown code")
+    return row
+
+
+# ---------- pages ----------
+
+@app.get("/")
+def root():
+    return RedirectResponse("/admin")
+
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(STATIC / "admin.html")
+
+
+@app.get("/verify/{token}")
+def verify_page(token: str):
+    return FileResponse(STATIC / "verify.html")
+
+
+# ---------- buyer API ----------
+
+@app.get("/api/bisht/{token}")
+def certificate(token: str):
+    with db.session() as con:
+        b = bisht_by_token(con, token)
+        n_refs = con.execute("SELECT COUNT(*) FROM reference_images WHERE bisht_id = ?", (b["bisht_id"],)).fetchone()[0]
+    return {"bisht_id": b["bisht_id"], "artisan_name": b["artisan_name"], "bisht_type": b["bisht_type"],
+            "zari_type": b["zari_type"], "verifier": b["verifier_name"], "organization": b["organization"],
+            "enrolled_at": b["created_at"], "references": n_refs, "guide_image": f"/api/guide/{token}.jpg"}
+
+
+@app.get("/api/guide/{token}.jpg")
+def guide_image(token: str):
+    with db.session() as con:
+        b = bisht_by_token(con, token)
+        ref = con.execute("SELECT image_path FROM reference_images WHERE bisht_id = ? ORDER BY id LIMIT 1",
+                          (b["bisht_id"],)).fetchone()
+    if not ref:
+        raise HTTPException(404)
+    img = cv2.imread(ref["image_path"])
+    s = 720 / max(img.shape[:2])
+    img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    return Response(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 82])[1].tobytes(), media_type="image/jpeg")
+
+
+@app.post("/api/verify/{token}")
+async def verify(token: str, photo: UploadFile = File(...), demo: bool = Form(False)):
+    data = await photo.read()
+    with db.session() as con:
+        b = bisht_by_token(con, token)
+        refs = con.execute("SELECT id, image_path, features_path FROM reference_images WHERE bisht_id = ? ORDER BY id",
+                           (b["bisht_id"],)).fetchall()
+    try:
+        prepared = vision.prepare(vision.decode(data))
+    except Exception:
+        raise HTTPException(400, "could not read the image")
+
+    attempt_img = config.IMAGES_DIR / f"q_{uuid.uuid4().hex}.jpg"
+    cv2.imwrite(str(attempt_img), prepared.img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    problem = vision.quality_problem(prepared)
+    decision = None
+    if problem:
+        result, reason, inliers, ratio, secs = "retake", problem, 0, 0.0, 0.0
+    else:
+        decision = vision.match(prepared, [(r["id"], vision.load_features(Path(r["features_path"]))) for r in refs])
+        result = vision.decide(decision)
+        reason = "weak_match" if result == "retake" else None
+        inliers, ratio, secs = decision.inliers, decision.inlier_ratio, decision.seconds
+
+    with db.session() as con:
+        cur = con.execute(
+            "INSERT INTO verification_attempts (bisht_id, result, reason, inliers, inlier_ratio, blur, glare, "
+            "zari_fraction, seconds, image_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (b["bisht_id"], result, reason, inliers, ratio, prepared.blur, prepared.glare,
+             prepared.zari_fraction, secs, str(attempt_img), db.now()))
+        attempt_id = cur.lastrowid
+        db.audit(con, "buyer", "verify", b["bisht_id"], {"attempt": attempt_id, "result": result, "inliers": inliers})
+
+    out = {"result": result, "reason": reason, "inliers": inliers, "seconds": round(secs, 1), "attempt": attempt_id,
+           "coverage": round(decision.coverage, 2) if decision else 0,
+           "bisht_id": b["bisht_id"], "organization": b["organization"], "enrolled_at": b["created_at"]}
+    if demo and decision and decision.result is not None and decision.inliers > 0:
+        ref_path = next(r["image_path"] for r in refs if r["id"] == decision.best_ref)
+        viz = vision.draw(cv2.imread(ref_path), prepared.img, decision.result)
+        viz_path = config.IMAGES_DIR / f"viz_{attempt_id}.jpg"
+        viz_path.write_bytes(viz)
+        out["visual"] = f"/api/attempt/{attempt_id}/visual.jpg"
+    return out
+
+
+@app.get("/api/attempt/{attempt_id}/visual.jpg")
+def attempt_visual(attempt_id: int):
+    p = config.IMAGES_DIR / f"viz_{attempt_id}.jpg"
+    if not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="image/jpeg")
+
+
+# ---------- verifier / admin API ----------
+
+@app.get("/api/verifiers", dependencies=[Depends(require_admin)])
+def verifiers():
+    with db.session() as con:
+        return [dict(r) for r in con.execute("SELECT id, name, organization FROM verifiers ORDER BY id")]
+
+
+@app.post("/api/enroll", dependencies=[Depends(require_admin)])
+async def enroll(artisan_name: str = Form(...), bisht_type: str = Form(""), zari_type: str = Form(""),
+                 notes: str = Form(""), verifier_id: int = Form(1), capture_type: str = Form("ambient"),
+                 photos: list[UploadFile] = File(...)):
+    accepted, report = [], []
+    for f in photos:
+        try:
+            p = vision.prepare(vision.decode(await f.read()))
+        except Exception:
+            report.append({"file": f.filename, "ok": False, "reason": "unreadable"})
+            continue
+        problem = vision.quality_problem(p)
+        report.append({"file": f.filename, "ok": problem is None, "reason": problem, "blur": round(p.blur),
+                       "glare": round(p.glare, 4), "zari": round(p.zari_fraction, 3)})
+        if problem is None:
+            accepted.append(p)
+    if len(accepted) < 2:
+        raise HTTPException(422, {"message": "need at least 2 good photos", "photos": report})
+
+    with db.session() as con:
+        n = con.execute("SELECT COUNT(*) FROM bishts").fetchone()[0] + 1
+        bisht_id = f"KH-{n:04d}"
+        token = secrets.token_urlsafe(9)
+        con.execute("INSERT INTO bishts (bisht_id, qr_token, verifier_id, artisan_name, bisht_type, zari_type, notes, "
+                    "created_at) VALUES (?,?,?,?,?,?,?,?)",
+                    (bisht_id, token, verifier_id, artisan_name.strip(), bisht_type.strip(), zari_type.strip(),
+                     notes.strip(), db.now()))
+        for i, p in enumerate(accepted, 1):
+            img_path = config.IMAGES_DIR / f"{bisht_id}_ref{i}.jpg"
+            feat_path = config.FEATURES_DIR / f"{bisht_id}_ref{i}.pt"
+            cv2.imwrite(str(img_path), p.img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            vision.save_features(vision.reference_features(p), feat_path)
+            con.execute("INSERT INTO reference_images (bisht_id, capture_type, image_path, features_path, blur, glare, "
+                        "created_at) VALUES (?,?,?,?,?,?,?)",
+                        (bisht_id, capture_type, str(img_path), str(feat_path), p.blur, p.glare, db.now()))
+        db.audit(con, f"verifier:{verifier_id}", "enroll", bisht_id,
+                 {"artisan": artisan_name.strip(), "references": len(accepted), "capture_type": capture_type})
+    return {"bisht_id": bisht_id, "token": token, "verify_url": f"/verify/{token}",
+            "qr": f"/api/qr/{token}.png", "photos": report}
+
+
+@app.get("/api/qr/{token}.png")
+def qr_png(token: str, request: Request):
+    with db.session() as con:
+        bisht_by_token(con, token)
+    base = config.BASE_URL or str(request.base_url).rstrip("/")
+    img = qrcode.make(f"{base}/verify/{token}", box_size=12, border=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(buf.getvalue(), media_type="image/png")
+
+
+@app.get("/api/bishts", dependencies=[Depends(require_admin)])
+def list_bishts():
+    with db.session() as con:
+        rows = con.execute(
+            "SELECT b.bisht_id, b.qr_token, b.artisan_name, b.bisht_type, b.created_at, "
+            "(SELECT COUNT(*) FROM reference_images r WHERE r.bisht_id = b.bisht_id) AS refs, "
+            "(SELECT COUNT(*) FROM verification_attempts a WHERE a.bisht_id = b.bisht_id) AS attempts "
+            "FROM bishts b ORDER BY b.created_at DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/attempts", dependencies=[Depends(require_admin)])
+def attempts(limit: int = 50):
+    with db.session() as con:
+        rows = con.execute("SELECT id, bisht_id, result, reason, inliers, seconds, blur, glare, zari_fraction, created_at "
+                           "FROM verification_attempts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.get("/api/audit", dependencies=[Depends(require_admin)])
+def audit_log(limit: int = 100):
+    with db.session() as con:
+        rows = con.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        chain = db.verify_chain(con)
+    return {"chain": chain, "records": [dict(r) for r in rows]}

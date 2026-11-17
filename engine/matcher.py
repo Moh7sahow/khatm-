@@ -1,6 +1,7 @@
 """Khatm matching engine: quality gate, preprocessing, SuperPoint + LightGlue, RANSAC homography."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 import cv2
@@ -10,7 +11,7 @@ from lightglue import LightGlue, SuperPoint
 from lightglue.utils import rbd
 
 LONG_SIDE = 1600          # resize so the longest image side is this many pixels
-MAX_KEYPOINTS = 2048
+MAX_KEYPOINTS = int(os.environ.get("KHATM_KP", 2048))
 RANSAC_THRESH = 6.0       # reprojection threshold in pixels (at LONG_SIDE scale)
 ROTATIONS = (0, 90, 180, 270)
 
@@ -42,6 +43,11 @@ def load(path: str) -> np.ndarray:
     img = cv2.imread(path, cv2.IMREAD_COLOR)
     if img is None:
         raise FileNotFoundError(path)
+    return resize_long(img)
+
+
+def resize_long(img: np.ndarray) -> np.ndarray:
+    """Downscale so the longest side is at most LONG_SIDE pixels."""
     h, w = img.shape[:2]
     s = LONG_SIDE / max(h, w)
     if s < 1:
@@ -118,6 +124,29 @@ def match_features(f0: dict, f1: dict) -> MatchResult:
     mask = mask.ravel().astype(bool)
     inl = int(mask.sum())
     return MatchResult(inl, n, inl / n, 0, p0, p1, mask)
+
+
+def quick_score(f0: dict, f1: dict) -> int:
+    """Fast pre-screen: mutual-nearest-neighbour descriptor matches + RANSAC inlier count.
+    Much cheaper than LightGlue; used only to rank candidate (reference, rotation) pairs."""
+    d0 = rbd(f0)["descriptors"]
+    d1 = rbd(f1)["descriptors"]
+    if len(d0) < 8 or len(d1) < 8:
+        return 0
+    sim = d0 @ d1.T
+    nn01 = sim.argmax(1)
+    nn10 = sim.argmax(0)
+    idx0 = torch.arange(len(d0))
+    mutual = nn10[nn01] == idx0
+    good = mutual & (sim[idx0, nn01] > 0.75)
+    i0 = idx0[good]
+    i1 = nn01[good]
+    if len(i0) < 8:
+        return 0
+    p0 = rbd(f0)["keypoints"][i0].cpu().numpy()
+    p1 = rbd(f1)["keypoints"][i1].cpu().numpy()
+    _, mask = cv2.findHomography(p0, p1, cv2.USAC_MAGSAC, RANSAC_THRESH, confidence=0.99, maxIters=2000)
+    return 0 if mask is None else int(mask.sum())
 
 
 def match_best_rotation(ref: dict, query_rots: dict[int, dict]) -> MatchResult:

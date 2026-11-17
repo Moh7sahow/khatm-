@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f0e0c">
+<title>خَتْم — لوحة التوثيق</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="wrap wide">
+  <div class="brand small"><img src="/static/logo-gold.svg" alt="خَتْم"></div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="enroll">توثيق بشت جديد</button>
+    <button class="tab" data-tab="bishts">البشوت الموثّقة</button>
+    <button class="tab" data-tab="attempts">سجل التحقق</button>
+    <button class="tab" data-tab="audit">سجل التدقيق</button>
+  </nav>
+
+  <!-- enroll -->
+  <section id="tab-enroll">
+    <form id="enrollForm" class="card">
+      <h2>توثيق بشت جديد</h2>
+      <div class="row2">
+        <div><label for="artisan">اسم الحرفي / المشغل</label><input id="artisan" name="artisan_name" type="text" required></div>
+        <div><label for="verifier">جهة التوثيق</label><select id="verifier" name="verifier_id"></select></div>
+      </div>
+      <div class="row2">
+        <div><label for="btype">نوع البشت</label>
+          <select id="btype" name="bisht_type">
+            <option>يدوي حساوي</option><option>آلي</option><option>غير محدد</option>
+          </select></div>
+        <div><label for="ztype">نوع الزري</label><input id="ztype" name="zari_type" type="text" placeholder="مثال: ذهبي، تلّي"></div>
+      </div>
+      <div class="row2">
+        <div><label for="ctype">طريقة التصوير</label>
+          <select id="ctype" name="capture_type">
+            <option value="ambient">جوال بدون قمع</option><option value="cone">بالقمع</option>
+          </select></div>
+        <div><label for="notes">ملاحظات</label><input id="notes" name="notes" type="text"></div>
+      </div>
+      <label for="photos">صور خلف الرقبة (3 إلى 6 صور: من المنتصف، ثم كل 4 سم)</label>
+      <input id="photos" name="photos" type="file" accept="image/*" multiple required>
+      <div class="stitch"></div>
+      <button class="btn" id="enrollBtn">وثّق البشت</button>
+      <p id="enrollMsg"></p>
+    </form>
+
+    <div id="enrolled" class="card hidden">
+      <h2>تم التوثيق</h2>
+      <div class="qrbox">
+        <img id="qrImg" alt="رمز QR للبشت">
+        <div>
+          <dl class="facts">
+            <dt>رقم البشت</dt><dd id="eId" class="mono"></dd>
+            <dt>الرابط</dt><dd><a id="eLink" target="_blank"></a></dd>
+          </dl>
+          <div class="stitch"></div>
+          <button class="btn" onclick="window.print()">اطبع بطاقة القماش</button>
+          <button class="btn ghost" id="again">وثّق بشت ثاني</button>
+        </div>
+      </div>
+      <div class="scroll"><table id="photoReport"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-bishts" class="card hidden"><h2>البشوت الموثّقة</h2><div class="scroll"><table id="bishtsTable"></table></div></section>
+  <section id="tab-attempts" class="card hidden"><h2>سجل التحقق</h2><div class="scroll"><table id="attemptsTable"></table></div></section>
+  <section id="tab-audit" class="card hidden"><h2>سجل التدقيق</h2><p id="chain"></p><div class="scroll"><table id="auditTable"></table></div></section>
+</main>
+
+<div id="label">
+  <img class="q" id="labelQr" alt="">
+  <div class="t"><img src="/static/logo-ink.svg" alt="خَتْم"><b id="labelId"></b><span>امسح وتحقق</span></div>
+</div>
+
+<script src="/static/admin.js"></script>
+</body>
+</html>
