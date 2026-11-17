@@ -1,9 +1,14 @@
-"""Optional backup of the data folder to Google Cloud Storage.
+"""Optional persistence of the data folder for serverless hosts.
 
-Cloud Run keeps files only while an instance is alive, so with KHATM_GCS_BUCKET set the app
-restores the data folder from the bucket at startup and uploads every new or changed file
-after each write. KHATM_GCS_BUCKET=auto uses (and creates if needed) "<project>-khatm-data".
-Without the variable nothing happens (laptop mode).
+Serverless containers keep local files only while they are alive. The app always works on a
+local data folder (SQLite stays on a normal disk) and, when a backend is configured, restores
+that folder at startup and copies every new or changed file out after each write:
+
+- KHATM_MODAL_VOLUME=<name>: a Modal Volume mounted at KHATM_VOLUME_PATH (default /data);
+  files are copied there and the volume is committed.
+- KHATM_GCS_BUCKET=<name|auto>: a Google Cloud Storage bucket ("auto" -> "<project>-khatm-data").
+
+Without either variable nothing happens (laptop mode).
 """
 from __future__ import annotations
 
@@ -47,7 +52,36 @@ def _get_bucket():
     return _bucket
 
 
+def backend() -> str | None:
+    if os.environ.get("KHATM_MODAL_VOLUME"):
+        return "modal"
+    if os.environ.get("KHATM_GCS_BUCKET"):
+        return "gcs"
+    return None
+
+
+VOLUME_PATH = Path(os.environ.get("KHATM_VOLUME_PATH", "/data"))
+
+
+def _modal_volume():
+    import modal
+
+    return modal.Volume.from_name(os.environ["KHATM_MODAL_VOLUME"])
+
+
 def restore() -> int:
+    if backend() == "modal":
+        import shutil
+
+        n = 0
+        for src in VOLUME_PATH.rglob("*"):
+            if src.is_file():
+                dest = config.DATA_DIR / src.relative_to(VOLUME_PATH)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest)
+                n += 1
+        log.info("restored %d files from volume", n)
+        return n
     bucket = _get_bucket()
     if bucket is None:
         return 0
@@ -62,7 +96,18 @@ def restore() -> int:
 
 
 def push(paths: list[Path]) -> None:
-    """Upload files (relative to DATA_DIR). Safe to call from a background task."""
+    """Copy files (under DATA_DIR) to the backend. Safe to call from a background task."""
+    if backend() == "modal":
+        import shutil
+
+        with _lock:
+            for p in map(Path, paths):
+                if p.exists():
+                    dest = VOLUME_PATH / p.relative_to(config.DATA_DIR)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(p, dest)
+            _modal_volume().commit()
+        return
     bucket = _get_bucket()
     if bucket is None:
         return

@@ -32,8 +32,8 @@ STORAGE_STATUS = {"backend": "local", "ok": True, "restored": 0, "error": None}
 def _startup() -> None:
     for d in (config.IMAGES_DIR, config.FEATURES_DIR):
         d.mkdir(parents=True, exist_ok=True)
-    if os.environ.get("KHATM_GCS_BUCKET"):
-        STORAGE_STATUS["backend"] = "gcs"
+    if storage.backend():
+        STORAGE_STATUS["backend"] = storage.backend()
         try:
             STORAGE_STATUS["restored"] = storage.restore()
         except Exception as e:  # keep serving; the health endpoint shows the problem
@@ -42,7 +42,7 @@ def _startup() -> None:
 
 
 def backup(tasks: BackgroundTasks, *paths: Path) -> None:
-    if STORAGE_STATUS["backend"] == "gcs" and STORAGE_STATUS["ok"]:
+    if STORAGE_STATUS["backend"] != "local" and STORAGE_STATUS["ok"]:
         tasks.add_task(storage.push, [config.DB_PATH, *paths])
 
 
@@ -56,6 +56,16 @@ def health():
 def require_admin(x_admin_pin: str = Header(default="")) -> None:
     if ADMIN_PIN and x_admin_pin != ADMIN_PIN:
         raise HTTPException(401, "admin pin required")
+
+
+def rel(p: Path) -> str:
+    """Store data paths relative to the data folder so the folder can move between hosts."""
+    return str(Path(p).relative_to(config.DATA_DIR))
+
+
+def resolve(p: str) -> Path:
+    q = Path(p)
+    return q if q.is_absolute() else config.DATA_DIR / q
 
 
 def bisht_by_token(con, token: str):
@@ -104,7 +114,7 @@ def guide_image(token: str):
                           (b["bisht_id"],)).fetchone()
     if not ref:
         raise HTTPException(404)
-    img = cv2.imread(ref["image_path"])
+    img = cv2.imread(str(resolve(ref["image_path"])))
     s = 720 / max(img.shape[:2])
     img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
     return Response(cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 82])[1].tobytes(), media_type="image/jpeg")
@@ -129,7 +139,7 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
     if problem:
         result, reason, inliers, ratio, secs = "retake", problem, 0, 0.0, 0.0
     else:
-        decision = vision.match(prepared, [(r["id"], vision.load_features(Path(r["features_path"]))) for r in refs])
+        decision = vision.match(prepared, [(r["id"], vision.load_features(resolve(r["features_path"]))) for r in refs])
         result = vision.decide(decision)
         reason = "weak_match" if result == "retake" else None
         inliers, ratio, secs = decision.inliers, decision.inlier_ratio, decision.seconds
@@ -139,7 +149,7 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
             "INSERT INTO verification_attempts (bisht_id, result, reason, inliers, inlier_ratio, blur, glare, "
             "zari_fraction, seconds, image_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (b["bisht_id"], result, reason, inliers, ratio, prepared.blur, prepared.glare,
-             prepared.zari_fraction, secs, str(attempt_img), db.now()))
+             prepared.zari_fraction, secs, rel(attempt_img), db.now()))
         attempt_id = cur.lastrowid
         db.audit(con, "buyer", "verify", b["bisht_id"], {"attempt": attempt_id, "result": result, "inliers": inliers})
 
@@ -148,7 +158,7 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
            "bisht_id": b["bisht_id"], "organization": b["organization"], "enrolled_at": b["created_at"]}
     if demo and decision and decision.result is not None and decision.inliers > 0:
         ref_path = next(r["image_path"] for r in refs if r["id"] == decision.best_ref)
-        viz = vision.draw(cv2.imread(ref_path), prepared.img, decision.result)
+        viz = vision.draw(cv2.imread(str(resolve(ref_path))), prepared.img, decision.result)
         viz_path = config.IMAGES_DIR / f"viz_{attempt_id}.jpg"
         viz_path.write_bytes(viz)
         out["visual"] = f"/api/attempt/{attempt_id}/visual.jpg"
@@ -209,7 +219,7 @@ async def enroll(tasks: BackgroundTasks, artisan_name: str = Form(...), bisht_ty
             saved += [img_path, feat_path]
             con.execute("INSERT INTO reference_images (bisht_id, capture_type, image_path, features_path, blur, glare, "
                         "created_at) VALUES (?,?,?,?,?,?,?)",
-                        (bisht_id, capture_type, str(img_path), str(feat_path), p.blur, p.glare, db.now()))
+                        (bisht_id, capture_type, rel(img_path), rel(feat_path), p.blur, p.glare, db.now()))
         db.audit(con, f"verifier:{verifier_id}", "enroll", bisht_id,
                  {"artisan": artisan_name.strip(), "references": len(accepted), "capture_type": capture_type})
     backup(tasks, *saved)
@@ -217,11 +227,18 @@ async def enroll(tasks: BackgroundTasks, artisan_name: str = Form(...), bisht_ty
             "qr": f"/api/qr/{token}.png", "photos": report}
 
 
+def public_base(request: Request) -> str:
+    """Base URL as the phone sees it (behind serverless proxies the app itself sees http)."""
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}"
+
+
 @app.get("/api/qr/{token}.png")
 def qr_png(token: str, request: Request):
     with db.session() as con:
         bisht_by_token(con, token)
-    base = config.BASE_URL or str(request.base_url).rstrip("/")
+    base = config.BASE_URL or public_base(request)
     img = qrcode.make(f"{base}/verify/{token}", box_size=12, border=2)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
