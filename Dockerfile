@@ -1,15 +1,13 @@
 # Khatm on Google Cloud Run. Build context: repository root.
 FROM python:3.11-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends git libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv
 
 # CPU-only PyTorch keeps the image small. Override only for local test builds.
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir torch torchvision --index-url ${TORCH_INDEX}
 COPY deploy/cloudrun/requirements.txt .
-RUN pip install --no-cache-dir torch --index-url ${TORCH_INDEX} \
-    && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 ENV KHATM_DATA=/tmp/khatm \
     TORCH_HOME=/srv/.torch \

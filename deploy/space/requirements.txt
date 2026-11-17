@@ -1,6 +1,6 @@
 opencv-python-headless
 numpy
-lightglue @ git+https://github.com/cvg/LightGlue.git
+lightglue @ https://github.com/cvg/LightGlue/archive/refs/heads/main.zip
 pillow
 pillow-heif
 fastapi
