@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خَتْم — إعلان الإطلاق</title>
+<style>
+  @font-face { font-family: "Plex"; src: url("assets/IBMPlexSansArabic-400.ttf"); font-weight: 400; }
+  @font-face { font-family: "Plex"; src: url("assets/IBMPlexSansArabic-600.ttf"); font-weight: 600; }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+  #scrub { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; }
+  body.render #scrub { display: none; }
+</style>
+</head>
+<body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<input id="scrub" type="range" min="0" max="20" step="0.0333" value="0">
+<svg id="geo" width="0" height="0" style="position:absolute"></svg>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script>
+  // manual preview: drag the slider (the renderer hides it and calls renderFrame directly)
+  const s = document.getElementById("scrub");
+  window.ready.then(() => { renderFrame(0); s.oninput = () => renderFrame(+s.value); });
+</script>
+</body>
+</html>
