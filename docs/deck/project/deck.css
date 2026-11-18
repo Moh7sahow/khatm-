@@ -16,12 +16,16 @@ section {
   padding: 128px 128px 160px;
   background: var(--ink);
   color: var(--cream);
-  direction: rtl;
   text-align: right;
   display: flex;
   flex-direction: column;
   gap: 40px;
 }
+/* Arabic: every text block reads right to left; every row runs from the right */
+h2, h3, p, td, th { direction: rtl; text-align: right; }
+.row { flex-direction: row-reverse; }
+.rtl-row { display: flex; flex-direction: row-reverse; }
+.rtl-wrap { display: flex; flex-direction: row-reverse; flex-wrap: wrap; }
 section.alt { background: var(--ink2); }
 section.light { background: var(--cream); color: var(--ink2); }
 section.accent { background: var(--gold); color: var(--ink); }
@@ -42,7 +46,7 @@ h3 { font-size: 44px; font-weight: 600; line-height: 1.25; color: var(--cream); 
 /* footer band */
 .foot {
   position: absolute; bottom: 64px; left: 128px; width: 1664px;
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center;
 }
 .foot p { font-size: 24px; color: var(--muted); }
 .light .foot p { color: var(--dark-body); }
@@ -68,7 +72,8 @@ h3 { font-size: 44px; font-weight: 600; line-height: 1.25; color: var(--cream); 
 
 /* big numbers */
 .stat { flex: 1; display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 2px solid var(--gold); }
-.stat .big { font-size: 120px; font-weight: 700; line-height: 1.05; color: var(--gold2); white-space: nowrap; direction: ltr; text-align: right; }
+.stat .big { font-size: 120px; font-weight: 700; line-height: 1.05; color: var(--gold2); white-space: nowrap; }
+.stat p.big { direction: ltr; text-align: right; }
 .stat .mid { font-size: 96px; }
 .light .stat .big { color: var(--dark-gold); }
 .stat .cap { font-size: 32px; line-height: 1.45; color: var(--body); }
