@@ -238,23 +238,13 @@ thread = f"""<template>
 </template>
 """
 
-DUR = {"chime": 2.54, "click-soft": 0.37, "impact-bass-1": 2.12, "notification": 2.46, "pop": 0.72,
-       "riser": 10.03, "sparkle": 1.8, "whoosh-cinematic": 5.54, "whoosh-short": 0.57}
-# (sound, start s, volume): every sound sits on a visible action
-CUES = ([("click-soft", t, 0.5) for t in (0.30, 0.50, 0.72, 0.95, 1.18, 1.40)]       # needle stitches the word
-        + [("whoosh-short", 1.50, 0.45), ("sparkle", 2.05, 0.5), ("chime", 2.62, 0.45)]  # thread, needle, tagline
-        + [("whoosh-cinematic", 4.3, 0.3)]                                            # camera moves in
-        + [("pop", round(7.8 + i * 0.3, 2), 0.32) for i in range(8)]                 # stitch points appear
-        + [("click-soft", round(10.7 + i * 0.4, 2), 0.28) for i in range(6)]         # network lines draw
-        + [("riser", 8.77, 0.22)]                                                     # builds to the stamp
-        + [("whoosh-short", 14.2, 0.45), ("whoosh-short", 18.0, 0.35),               # morph, ring closes
-           ("impact-bass-1", 18.78, 0.7),                                             # stamp
-           ("pop", 20.1, 0.5), ("whoosh-short", 20.5, 0.3), ("chime", 21.3, 0.45)])  # QR, thread link, tagline
-audio_tags = "\n".join(
-    f'      <audio id="sfx-{i:02d}" class="clip" src="assets/sfx/{n}.mp3" data-start="{t}" data-duration="{DUR[n]}" '
-    f'data-volume="{v}" data-track-index="{ {'riser': 20, 'whoosh-cinematic': 21}.get(n, 10 + i % 4) }" data-audio-group="sfx"'
-    + (' data-fade-in="2"' if n == "riser" else "") + '></audio>'
-    for i, (n, t, v) in enumerate(CUES))
+# Music bed: "Desert queen" by zero-project (CC BY 3.0, Jamendo), from 3.0 s of the original:
+# it swells under the logo, opens fully as the collar photo appears (4 s) and peaks on the
+# closing tagline. One soft low hit marks the seal stamp.
+audio_tags = """      <audio id="music" class="clip" src="assets/music/desert-queen-cut.mp3" data-start="0" data-duration="24"
+             data-volume="0.85" data-fade-out="1.5" data-track-index="10" data-audio-group="music"></audio>
+      <audio id="sfx-stamp" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="18.78" data-duration="2.12"
+             data-volume="0.35" data-track-index="11" data-audio-group="sfx"></audio>"""
 
 index = f"""<!doctype html>
 <html lang="ar">
