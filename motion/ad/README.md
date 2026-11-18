@@ -6,8 +6,8 @@
 ## الملفات النهائية
 | الملف | الوصف |
 |---|---|
-| `out/khatm-ad.mp4` | النسخة النهائية بالصوت |
-| `out/khatm-ad-silent.mp4` | نفس الفيديو بدون صوت |
+| `release/khatm-ad.mp4` | النسخة النهائية بالصوت |
+| `release/khatm-ad-silent.mp4` | نفس الفيديو بدون صوت |
 | `out/khatm-ad-sound.wav` | الصوت لحاله (48 kHz، ستيريو) |
 
 ## القصة (Storyboard)

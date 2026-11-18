@@ -559,7 +559,7 @@ const CAM_NEW = { x: 1060, y: 835, z: .66, r: .12 };
 function scene4(ctx, t) {
   const S = buf("s4"), s = ctxOf(S);
   s.fillStyle = "#0a0908"; s.fillRect(0, 0, W, H);
-  const intro = E.out(seg(t, 14.0, 14.7));
+  const intro = E.out(seg(t, 14.3, 14.9));
   const outro = E.in(seg(t, 16.65, 17.1));
   const spread = 1 + outro * .35;
   const refR = panelRect(-1), newR = panelRect(1);
@@ -581,7 +581,7 @@ function scene4(ctx, t) {
   };
   const refC = drawPanel(refR, CAM_REF, IMG.plate, "rgba(5,4,3,.38)", intro);
   // the new capture: arrives a beat later, warmer light, a little rotated (a phone in a shop)
-  const capIn = E.out(seg(t, 14.25, 14.8));
+  const capIn = E.out(seg(t, 14.4, 14.85));
   const newC = drawPanel(newR, CAM_NEW, IMG.plate, "rgba(40,22,0,.30)", capIn);
   // viewfinder corners on the new capture
   if (newC && capIn > 0) {
@@ -597,12 +597,12 @@ function scene4(ctx, t) {
   const fl = seg(t, CUES.shutter, CUES.shutter + .35);
   if (newC && fl > 0 && fl < 1) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = `rgba(255,246,225,${((1 - E.out(fl)) * .75).toFixed(3)})`;
+    ctx.fillStyle = `rgba(255,246,225,${((1 - E.out(fl)) * .32).toFixed(3)})`;
     ctx.beginPath(); ctx.roundRect(newC[0] - newR.w / 2, newC[1] - newR.h / 2, newR.w, newR.h, 14); ctx.fill();
   }
   // stitches on both
   const refP = [], newP = [];
-  const ptsA = E.out(seg(t, 14.35, 14.9)) * (1 - outro);
+  const ptsA = E.out(seg(t, 14.5, 15.0)) * (1 - outro);
   const ptsB = E.out(seg(t, CUES.shutter + .1, CUES.shutter + .5)) * (1 - outro);
   K.points.forEach(([x, y], i) => {
     refP[i] = refC ? [...toScreen(CAM_REF, x, y, refC[0], refC[1]), ptsA, .55] : null;
@@ -637,7 +637,7 @@ function scene4(ctx, t) {
   });
   ctx.globalCompositeOperation = "source-over";
   // the seal sits between the two photos; it locks when the stitches agree
-  const sc = lerp(.9, .3, E.io(seg(t, 14.0, 14.7))) * (1 + outro * 1.6);
+  const sc = lerp(.9, .3, E.expoIO(seg(t, 14.0, 14.55))) * (1 + outro * 1.6);
   const scx = W / 2, scy = H / 2 - 10;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const back = ctx.createRadialGradient(scx, scy, 0, scx, scy, 330 * sc);
