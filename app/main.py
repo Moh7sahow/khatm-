@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import os
 import secrets
+import time
 import uuid
 from pathlib import Path
 
@@ -142,17 +143,25 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
     except Exception:
         raise HTTPException(400, "could not read the image")
 
+    t_verify = time.time()
     attempt_img = config.IMAGES_DIR / f"q_{uuid.uuid4().hex}.jpg"
     cv2.imwrite(str(attempt_img), prepared.img, [cv2.IMWRITE_JPEG_QUALITY, 90])
     problem = vision.quality_problem(prepared)
-    decision = None
+    decision, cohort_max = None, None
     if problem:
         result, reason, inliers, ratio, secs = "retake", problem, 0, 0.0, 0.0
     else:
-        decision = vision.match(prepared, [(r["id"], vision.load_features(resolve(r["features_path"]))) for r in refs])
-        result = vision.decide(decision)
+        q = vision.query_features(prepared)
+        decision = vision.match(prepared, [(r["id"], vision.load_features(resolve(r["features_path"]))) for r in refs], q=q)
+        if vision.needs_cohort(decision):
+            cohort = vision.builtin_cohort() + other_bishts_refs(b["bisht_id"])
+            if cohort:
+                cohort_max = vision.cohort_best(prepared, q, cohort)
+        result = vision.decide(decision, cohort_max)
         reason = "weak_match" if result == "retake" else None
         inliers, ratio, secs = decision.inliers, decision.inlier_ratio, decision.seconds
+        if cohort_max is not None:
+            secs = time.time() - t_verify
 
     with db.session() as con:
         cur = con.execute(
@@ -165,7 +174,8 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
 
     out = {"result": result, "reason": reason, "inliers": inliers, "seconds": round(secs, 1), "attempt": attempt_id,
            "coverage": round(decision.coverage, 2) if decision else 0,
-           "bisht_id": b["bisht_id"], "organization": b["organization"], "enrolled_at": b["created_at"]}
+           "bisht_id": b["bisht_id"], "organization": b["organization"], "enrolled_at": b["created_at"],
+           "cohort_max": cohort_max}
     if demo and decision and decision.result is not None and decision.inliers > 0:
         ref_path = next(r["image_path"] for r in refs if r["id"] == decision.best_ref)
         viz = vision.draw(cv2.imread(str(resolve(ref_path))), prepared.img, decision.result)
@@ -176,6 +186,17 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
     else:
         backup(tasks, attempt_img)
     return out
+
+
+def other_bishts_refs(bisht_id: str) -> list[list[tuple[int, dict]]]:
+    """Reference features of other enrolled bishts, for the cohort check."""
+    with db.session() as con:
+        rows = con.execute("SELECT bisht_id, id, features_path FROM reference_images WHERE bisht_id != ? "
+                           "ORDER BY bisht_id, id", (bisht_id,)).fetchall()
+    groups: dict[str, list] = {}
+    for r in rows:
+        groups.setdefault(r["bisht_id"], []).append((r["id"], vision.load_features(resolve(r["features_path"]))))
+    return list(groups.values())
 
 
 @app.get("/api/attempt/{attempt_id}/visual.jpg")

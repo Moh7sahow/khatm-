@@ -20,6 +20,15 @@ RETAKE_MIN_INLIERS = int(os.environ.get("KHATM_RETAKE", 15))   # between this an
 MIN_COVERAGE = float(os.environ.get("KHATM_COVERAGE", 0.2))  # genuine: 0.34+, shifted repeats: <= 0.14
 EARLY_STOP_INLIERS = 80                                         # good enough, skip remaining references
 
+# Cohort check (field test 27 Nov): different bishts reached up to 54 inliers on shared generic
+# texture (comb-teeth edges, satin stitches). A match between MATCH and STRONG must also beat every
+# other known bisht by COHORT_RATIO, because that shared texture matches all bishts about equally.
+STRONG_INLIERS = int(os.environ.get("KHATM_STRONG", 80))
+COHORT_RATIO = float(os.environ.get("KHATM_COHORT_RATIO", 2.0))
+COHORT_FLOOR = 5            # treat tiny cohort scores as this, so 12 vs 2 is not "6x better"
+COHORT_MAX_BISHTS = 8       # at most this many other bishts are compared (keeps it to a few seconds)
+COHORT_DIR = Path(os.environ.get("KHATM_COHORT", ROOT.parent / "deploy" / "cohort" / "features"))
+
 # Quality gate
 MIN_BLUR = 120.0          # Laplacian variance; home photos were 840-2700
 MAX_GLARE = 0.08          # fraction of saturated pixels; home photos were < 0.01

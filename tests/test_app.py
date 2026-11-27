@@ -31,3 +31,18 @@ def test_decision_rule():
     # many matches but squeezed into a strip (repeating comb teeth): never a match
     assert vision.decide(D(25, .3, 1, 1, None, coverage=0.14)) == "retake"
     assert vision.decide(D(14, .3, 1, 1, None, coverage=0.1)) == "mismatch"
+
+
+def test_cohort_check():
+    from app import vision
+    D = vision.Decision
+    # strong matches never need the cohort
+    assert not vision.needs_cohort(D(120, .5, 1, 1, None, coverage=0.4))
+    # borderline match that beats every other bisht by 2x: match (home iPad photo: 50 vs 9)
+    assert vision.needs_cohort(D(50, .5, 1, 1, None, coverage=0.51))
+    assert vision.decide(D(50, .5, 1, 1, None, coverage=0.51), cohort_max=9) == "match"
+    # borderline match that fits another bisht about as well: a different piece
+    assert vision.decide(D(54, .5, 1, 1, None, coverage=0.25), cohort_max=45) == "mismatch"
+    # between the two: ask for another photo
+    assert vision.decide(D(54, .5, 1, 1, None, coverage=0.25), cohort_max=20) == "retake"
+

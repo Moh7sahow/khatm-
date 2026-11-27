@@ -24,9 +24,13 @@ image = (
     # Bake the SuperPoint and LightGlue weights into the image (no download at cold start).
     .run_commands("python -c \"from lightglue import SuperPoint, LightGlue; "
                   "SuperPoint(max_num_keypoints=2048); LightGlue(features='superpoint')\"")
-    .add_local_file(ROOT / "engine" / "matcher.py", "/srv/engine/matcher.py")
-    .add_local_dir(ROOT / "app", "/srv/app",
+    .env({"KHATM_COHORT": "/srv/cohort/features"})
+    .add_local_file(ROOT / "engine" / "matcher.py", "/srv/engine/matcher.py", copy=True)
+    .add_local_dir(ROOT / "app", "/srv/app", copy=True,
                    ignore=["__pycache__", "**/__pycache__", "README.md", "static/fonts", "static/icon.png"])
+    .add_local_dir(ROOT / "deploy" / "cohort" / "images", "/srv/cohort/images", copy=True)
+    .add_local_file(ROOT / "deploy" / "build_cohort.py", "/srv/build_cohort.py", copy=True)
+    .run_commands("python /srv/build_cohort.py")
 )
 
 volume = modal.Volume.from_name("khatm-data", create_if_missing=True)

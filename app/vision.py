@@ -86,11 +86,16 @@ def coverage(res: M.MatchResult, mask: np.ndarray) -> float:
     return float(cv2.contourArea(cv2.convexHull(pts.astype(np.float32))) / max(int(mask.sum()), 1))
 
 
-def match(query: Prepared, refs: list[tuple[int, dict[int, dict]]], top_k: int = 3) -> Decision:
+def query_features(query: Prepared) -> dict:
+    return M.extract(query.gray, query.mask)
+
+
+def match(query: Prepared, refs: list[tuple[int, dict[int, dict]]], top_k: int = 3, q: dict | None = None) -> Decision:
     """One extraction of the query; a fast descriptor pre-screen ranks every (reference, rotation)
     pair, then LightGlue + RANSAC runs only on the top_k candidates."""
     t0 = time.time()
-    q = M.extract(query.gray, query.mask)
+    if q is None:
+        q = query_features(query)
     ranked = sorted(((M.quick_score(f, q), ref_id, r) for ref_id, rots in refs for r, f in rots.items()),
                     key=lambda t: t[0], reverse=True)
     feats = {ref_id: rots for ref_id, rots in refs}
@@ -111,9 +116,28 @@ def match(query: Prepared, refs: list[tuple[int, dict[int, dict]]], top_k: int =
     return Decision(best.inliers, best.inlier_ratio, time.time() - t0, best_id, best, coverage(best, query.mask))
 
 
-def decide(d: Decision) -> str:
+def needs_cohort(d: Decision) -> bool:
+    """A match that is not overwhelming: check it against other bishts before saying yes."""
+    return (d.inliers >= config.MATCH_MIN_INLIERS and d.coverage >= config.MIN_COVERAGE
+            and d.inliers < config.STRONG_INLIERS)
+
+
+def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int, dict]]]]) -> int:
+    """Best inlier count of the photo against other bishts (each a list of reference features)."""
+    best = 0
+    for refs in cohort[:config.COHORT_MAX_BISHTS]:
+        best = max(best, match(query, refs, top_k=2, q=q).inliers)
+    return best
+
+
+def decide(d: Decision, cohort_max: int | None = None) -> str:
     if d.inliers >= config.MATCH_MIN_INLIERS and d.coverage >= config.MIN_COVERAGE:
-        return "match"
+        if d.inliers >= config.STRONG_INLIERS or cohort_max is None:
+            return "match"
+        if d.inliers >= config.COHORT_RATIO * max(config.COHORT_FLOOR, cohort_max):
+            return "match"
+        # the photo fits another bisht about as well: a different piece, or a poor photo
+        return "mismatch" if cohort_max * config.COHORT_RATIO >= d.inliers * 1.5 else "retake"
     if d.inliers >= config.RETAKE_MIN_INLIERS:
         return "retake"
     return "mismatch"
@@ -137,3 +161,17 @@ def draw(ref_img: np.ndarray, query_img: np.ndarray, res: M.MatchResult) -> byte
     canvas = cv2.resize(canvas, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
     ok, buf = cv2.imencode(".jpg", canvas, [cv2.IMWRITE_JPEG_QUALITY, 85])
     return buf.tobytes()
+
+
+_COHORT: list[list[tuple[int, dict[int, dict]]]] | None = None
+
+
+def builtin_cohort() -> list[list[tuple[int, dict[int, dict]]]]:
+    """Reference bishts shipped with the app (deploy/cohort): never shown to buyers, only compared."""
+    global _COHORT
+    if _COHORT is None:
+        _COHORT = []
+        for f in sorted(config.COHORT_DIR.glob("*.pt")) if config.COHORT_DIR.exists() else []:
+            photos = torch.load(f, weights_only=True)
+            _COHORT.append(list(enumerate(photos)))
+    return _COHORT
