@@ -52,17 +52,18 @@
       <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
         <div><b>اضغط على الزري عشان يركّز</b><span>وخلّه يعبّي أغلب الصورة</span></div></li>
     </ol>
-    <input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
+    
   </section>
 
   <p class="foot">خَتْم · خَتمه من خيطه</p>
 </main>
 
 <div class="cta-bar hidden" id="ctaBar">
-  <button id="go" class="btn">
+  <input id="cam" type="file" accept="image/*" capture="environment" class="vh" aria-hidden="true" tabindex="-1">
+  <label id="go" for="cam" class="btn" role="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>
     تحقق الآن
-  </button>
+  </label>
 </div>
 
 <!-- working -->

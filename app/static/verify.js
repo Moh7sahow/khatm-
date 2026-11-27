@@ -71,21 +71,39 @@ function show(kind, title, body, extra = "") {
       <p class="why">${body}</p>
       ${extra}
       <div class="actions">
-        <button class="btn" id="againBtn">${again}</button>
+        <label class="btn" id="againBtn" for="cam" role="button">${again}</label>
         <button class="btn ghost" id="backBtn">رجوع للشهادة</button>
       </div>
     </div>`;
   document.body.style.overflow = "hidden";
-  $("againBtn").onclick = () => { closeResult(); $("cam").click(); };
+  $("againBtn").onclick = () => setTimeout(closeResult, 300);
   $("backBtn").onclick = closeResult;
 }
 
+// Phone photos are 12–48 MP. Shrink on the phone before upload: faster, and it keeps iOS Safari
+// from running out of memory and reloading the page (which silently drops the photo).
+async function shrink(file, maxSide = 2000) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close && bmp.close();
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+    return blob || file;
+  } catch { return file; }
+}
+
+let working = false;
 async function verify(file) {
+  if (working) return;
+  working = true;
   closeResult();
   busy(true);
-  $("go").disabled = true;
+  $("go").classList.add("is-busy");
   const fd = new FormData();
-  fd.append("photo", file);
+  fd.append("photo", await shrink(file), "photo.jpg");
   fd.append("demo", demo ? "true" : "false");
   try {
     const r = await fetch(`/api/verify/${encodeURIComponent(token)}`, { method: "POST", body: fd });
@@ -112,12 +130,15 @@ async function verify(file) {
     show("retake", "تعذّر التحقق", "ما وصلت الصورة للخادم. تأكد من الاتصال وحاول مرة ثانية.");
   } finally {
     busy(false);
-    $("go").disabled = false;
+    working = false;
+    $("go").classList.remove("is-busy");
     $("cam").value = "";
   }
 }
 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeResult(); });
-$("go").addEventListener("click", () => $("cam").click());
-$("cam").addEventListener("change", (e) => { if (e.target.files[0]) verify(e.target.files[0]); });
+// some phones fire "input", some "change"; take whichever comes first
+const onPick = (e) => { const f = e.target.files && e.target.files[0]; if (f) verify(f); };
+$("cam").addEventListener("change", onPick);
+$("cam").addEventListener("input", onPick);
 load();
