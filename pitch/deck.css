@@ -130,3 +130,21 @@ body.presenter { cursor: default; background: #0E0C0A; overflow: auto; }
 .pv .next { font-size: 22px; color: var(--muted); }
 .pv .next b { display: block; color: var(--cream); font-size: 26px; margin-top: 6px; }
 .pv button { font: inherit; font-size: 22px; padding: 14px; border-radius: 14px; border: 1px solid var(--line2); background: var(--ink2); color: var(--cream); cursor: pointer; }
+
+/* ---------- idea slide ---------- */
+.slide.idea { background: #0B0A08; padding: 0; }
+.idea-photo { position: absolute; top: 0; left: 0; width: 62%; height: 100%; object-fit: cover; filter: saturate(1.05) brightness(.9); }
+.on .idea-photo { animation: fade 1.4s var(--ease) both, drift 14s linear both; }
+@keyframes drift { from { transform: scale(1.08); } to { transform: scale(1); } }
+.idea-shade { position: absolute; inset: 0; background: linear-gradient(270deg, #0B0A08 42%, rgba(11,10,8,.85) 55%, rgba(11,10,8,0) 85%); }
+.idea-text { position: absolute; top: 0; bottom: 0; right: 140px; width: 900px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.idea-line { font-size: 92px; font-weight: 700; line-height: 1.25; position: relative; align-self: flex-start; opacity: 0; }
+.on .idea-line { animation: rise .8s var(--ease) both; animation-delay: calc(var(--i) * 140ms + 250ms); }
+.idea-line.weak { color: #6E6453; }
+.idea-line.weak span { color: #9C8F78; }
+.idea-line.weak::after { content: ""; position: absolute; right: -10px; left: -10px; top: 54%; height: 6px; border-radius: 3px; background: #E4645B; transform: scaleX(0); transform-origin: right; }
+.on .idea-line.weak::after { animation: strike .5s cubic-bezier(.6,0,.3,1) both; animation-delay: calc(var(--i) * 140ms + 1000ms); }
+@keyframes strike { to { transform: scaleX(1); } }
+.idea-line.strong { font-size: 124px; color: var(--cream); margin-top: 18px; }
+.idea-line.strong span { color: var(--gold2); text-shadow: 0 0 40px rgba(231,203,126,.45); }
+.idea-sub { font-size: 32px; line-height: 1.6; color: var(--body); max-width: 820px; margin-top: 14px; }
