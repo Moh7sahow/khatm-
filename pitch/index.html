@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خَتْم — عرض أحسائي ثون</title>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- 0: ready (black, waits for the first key so the ad can play with sound) -->
+<section class="slide black" data-title="جاهز" data-notes="الشاشة سوداء عمدًا. لما تكون جاهز اضغط (مسافة أو السهم أو الكليكر) ويبدأ الإعلان بالصوت.">
+  <p class="hint">اضغط للبدء</p>
+</section>
+
+<!-- 1: the ad -->
+<section class="slide black" data-title="الإعلان" data-video="ad" data-notes="الإعلان 20 ثانية. لا تتكلم. لما يوقف على الشعار، انتقل للغلاف وابدأ: السلام عليكم، إحنا فريق خَتْم.">
+  <video id="ad" class="fullvideo" src="assets/khatm-ad.mp4" preload="auto" playsinline></video>
+</section>
+
+<!-- 2: cover -->
+<section class="slide" data-title="الغلاف" data-notes="السلام عليكم. إحنا فريق خَتْم. نشتغل على مشكلة يعرفها كل من اشترى بشت حساوي: كيف تتأكد إن البشت اللي بيدك أصلي؟ فكرتنا بسيطة: كل بشت يدوي له غرز ما تتكرر، وإحنا نقرأها بكاميرا الجوال.">
+  <img class="f" src="assets/macro.jpg" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.55">
+  <div style="position:absolute; inset:0; background:linear-gradient(270deg, rgba(14,12,10,.98) 30%, rgba(14,12,10,.55))"></div>
+  <div class="row" style="position:relative; flex:1; align-items:center; justify-content:space-between">
+    <div class="head" style="width:980px; gap:26px">
+      <p class="eyebrow r" style="--i:0">هاكاثون أحسائي ثون · مسار التراث والسياحة الذكية</p>
+      <h1 class="r" style="--i:1">بصمة أصالة للبشت الحساوي… من غرزه</h1>
+      <p class="lead r" style="--i:2">نتحقق من البشت بكاميرا الجوال، من غرز الزري خلف الرقبة.</p>
+      <p class="small r" style="--i:3">جامعة الملك فيصل · 6–8 ديسمبر 2026</p>
+    </div>
+    <img class="f" style="--i:2; width:520px" src="assets/logo-gold.svg" alt="خَتْم">
+  </div>
+</section>
+
+<!-- 3: problem -->
+<section class="slide" data-title="المشكلة" data-notes="الشهادات الورقية والملصقات مربوطة بورقة، مو بالبشت نفسه. أي أحد يقدر يفك البطاقة من بشت أصلي ويعلقها على بشت ثاني. المشكلة مو في الشهادة، المشكلة إنها تنتقل.">
+  <div class="head">
+    <p class="eyebrow r" style="--i:0">المشكلة</p>
+    <h2 class="r" style="--i:1">الشهادة الورقية تنتقل من قطعة إلى أخرى</h2>
+    <p class="lead r" style="--i:2">البشت الحساوي اليدوي يُقلَّد، والمشتري، خصوصًا السائح، ما عنده طريقة يتأكد إن البشت اللي بيده هو نفسه اللي خاطه الحرفي.</p>
+  </div>
+  <img class="photo f" style="--i:3; width:100%; height:420px" src="assets/card.jpg" alt="">
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 4: idea -->
+<section class="slide gold center" data-title="الفكرة" data-notes="هذي الجملة اللي نبيها تعلق في بالكم. اليد ما تخيط غرزتين بنفس الطريقة بالضبط، فإحنا ما نضيف شي على البشت. الإثبات طالع من خيط البشت نفسه، ومن هنا جا اسمنا: خَتمه من خيطه.">
+  <p class="r" style="--i:0; font-size:26px; font-weight:600; color:#4A3610">الفكرة</p>
+  <h1 class="ruqaa r" style="--i:1; font-size:132px; line-height:1.35">الملصق ينشال، والشهادة تنسخ…<br>لكن الغرز ما تنسخ.</h1>
+  <p class="r" style="--i:2; font-size:34px; line-height:1.6; color:#2A1F0E; max-width:1300px; text-align:center">كل بشت يدوي له غرز ما تتكرر، حتى لو النقشة واحدة. خَتْم يحوّلها إلى بصمة رقمية، ويتحقق منها بكاميرا الجوال.</p>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 5: how -->
+<section class="slide alt" data-title="كيف يشتغل" data-notes="الحرفي يوثّق مرة وحدة. المشتري ما يحتاج تطبيق ولا جهاز خاص، جواله يكفي. ولو أحد نسخ رمز QR وحطه على بشت ثاني، ما يفيده، لأن المطابقة على الغرز نفسها.">
+  <div class="head"><p class="eyebrow r" style="--i:0">كيف يشتغل</p><h2 class="r" style="--i:1">ثلاث خطوات، وبدون تطبيق</h2></div>
+  <div class="row grow" style="align-items:center">
+    <div class="card r" style="--i:2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></div><p class="num">1</p><h3>التوثيق</h3><p>الحرفي أو جهة التوثيق تصوّر خلف الرقبة من 3 إلى 6 صور.</p></div>
+    <div class="card r" style="--i:3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></div><p class="num">2</p><h3>الشهادة</h3><p>البشت ياخذ رمز QR يفتح شهادته. الرمز يدلّ بس، والإثبات في الغرز.</p></div>
+    <div class="card r" style="--i:4"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div><p class="num">3</p><h3>التحقق</h3><p>المشتري يمسح الرمز ويصوّر خلف الرقبة بجواله، والنتيجة في ثواني.</p></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 6: why the back collar -->
+<section class="slide light" data-title="ليش خلف الرقبة" data-notes="القرار جا من التجربة. بدينا بالأطراف وفشلت. خلف الرقبة أعطت من 140 إلى 358 نقطة متطابقة لنفس المنطقة، والمناطق الثانية من 5 إلى 12 بس.">
+  <div class="row grow" style="align-items:center; gap:70px">
+    <div class="head" style="flex:1; gap:30px">
+      <p class="eyebrow r" style="--i:0">المنطقة</p>
+      <h2 class="r" style="--i:1">ليش خلف الرقبة بالذات؟</h2>
+      <p class="lead r" style="--i:2">الياقة الخلفية قاسية وما تتغير مهما انطوى البشت، ولها مكان واضح يلقاه أي أحد. أما الأطراف فليّنة ونقشتها مكررة.</p>
+      <div class="row r" style="--i:3; gap:50px">
+        <div class="stat"><p class="big" data-count="140-358" style="font-size:112px">140–358</p><p class="cap">نقطة متطابقة لنفس المنطقة، حتى مع تغيّر الإضاءة</p></div>
+        <div class="stat"><p class="big" data-count="5-12" style="font-size:112px">5–12</p><p class="cap">نقطة بس لما نقارن بمنطقة ثانية</p></div>
+      </div>
+      <p class="small r" style="--i:4">من تجربة البيت، 17 نوفمبر 2026</p>
+    </div>
+    <img class="photo f" style="--i:2; width:700px; height:760px" src="assets/collar.jpg" alt="">
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 7: engine, live stitches -->
+<section class="slide" data-title="المحرك" data-live="stitches" data-notes="هذي النقاط حقيقية: هي نفس النقاط اللي طلّعها محركنا من صورة البشت. خط المسح يقرأ الزري بس ويتجاهل القماش، والنقاط تنربط، وبعدين تتجمع في ختم: هذي بصمة البشت. ما دربنا نموذج خاص، نستخدم نماذج مطابقة مجرّبة عالميًا.">
+  <canvas id="stitches" class="full"></canvas>
+  <div style="position:absolute; top:110px; right:140px; z-index:2" class="head">
+    <p class="eyebrow r" style="--i:0">المحرك</p>
+    <h2 class="r" style="--i:1; text-shadow:0 4px 30px #000">كيف يقرأ خَتْم الغرز</h2>
+  </div>
+  <div class="row" style="position:absolute; bottom:110px; left:140px; right:140px; z-index:2; gap:22px">
+    <div class="card r" style="--i:6; padding:26px 30px"><h3 style="font-size:32px">قناع الزري</h3><p style="font-size:24px">يتجاهل القماش ويركّز على الخيط الذهبي</p></div>
+    <div class="card r" style="--i:7; padding:26px 30px"><h3 style="font-size:32px">SuperPoint</h3><p style="font-size:24px">يطلّع النقاط المميزة من الغرز</p></div>
+    <div class="card r" style="--i:8; padding:26px 30px"><h3 style="font-size:32px">LightGlue</h3><p style="font-size:24px">يطابقها بين الصورتين</p></div>
+    <div class="card r" style="--i:9; padding:26px 30px"><h3 style="font-size:32px">RANSAC</h3><p style="font-size:24px">يتأكد إنها نفس القطعة هندسيًا</p></div>
+  </div>
+</section>
+
+<!-- 8: real verification -->
+<section class="slide alt" data-title="تجربة حقيقية" data-video="live" data-notes="هذا تسجيل حقيقي من موقعنا الحي، مو محاكاة. صورة البشت بالآيباد، والبشت موثّق من الآيفون، يعني جهاز ثاني وصورة ثانية وحتى مقلوبة. المحرك طابق 50 غرزة، والخطوط الخضراء هي الغرز اللي تطابقت.">
+  <div class="row grow" style="align-items:center; gap:90px">
+    <div class="head" style="flex:1; gap:28px">
+      <span class="badge-live r" style="--i:0; align-self:flex-start"><i></i>تسجيل حقيقي من الموقع الحي</span>
+      <h2 class="r" style="--i:1">صوّرناه بجهاز ثاني… وعرفه</h2>
+      <dl class="facts r" style="--i:2">
+        <dt>المرجع</dt><dd>صور بالآيفون عند التوثيق</dd>
+        <dt>التحقق</dt><dd>صورة بالآيباد، مقلوبة وبإضاءة ثانية</dd>
+        <dt>غرز متطابقة</dt><dd>50</dd>
+        <dt>التغطية</dt><dd>51% من الزري الظاهر</dd>
+        <dt>النتيجة</dt><dd><b>مطابق</b></dd>
+      </dl>
+      <p class="small r" style="--i:3">الموقع الحي، 27 نوفمبر 2026</p>
+    </div>
+    <div class="phone f" style="--i:2"><video id="live" src="assets/live-verify-match.mp4" muted playsinline preload="auto"></video></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 9: decision -->
+<section class="slide" data-title="القرار" data-notes="غير مطابق ما تطلع من أول مرة، عشان ما نظلم بشت أصلي بسبب صورة سيئة. وشرط التغطية يمنع النظام ينخدع لو تطابقت نقاط كثيرة في زاوية صغيرة بس.">
+  <div class="head"><p class="eyebrow r" style="--i:0">القرار</p><h2 class="r" style="--i:1">ثلاث نتائج، ونحمي الأصلي من الظلم</h2></div>
+  <div class="row grow" style="align-items:center">
+    <div class="card r" style="--i:2; border-color:rgba(76,194,126,.4)"><div class="ic" style="background:rgba(76,194,126,.12); color:#4CC27E"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div><h3 style="color:#8BE3B0">مطابق</h3><p>لما تتطابق 25 غرزة أو أكثر، وتغطي 20% أو أكثر من الزري الظاهر.</p></div>
+    <div class="card r" style="--i:3; border-color:rgba(229,174,69,.4)"><div class="ic" style="background:rgba(229,174,69,.12); color:#E5AE45"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7a7 7 0 1 0 2 6"/><path d="M18 3v4h-4"/></svg></div><h3 style="color:#F6D08A">أعد التصوير</h3><p>صورة مغبشة أو فيها لمعة، أو التطابق بين 15 و24 غرزة. ونقول له وش يصلّح.</p></div>
+    <div class="card r" style="--i:4; border-color:rgba(228,100,91,.4)"><div class="ic" style="background:rgba(228,100,91,.12); color:#E4645B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div><h3 style="color:#FFA59D">غير مطابق</h3><p>أقل من 15 غرزة، ومرتين ورا بعض. أول مرة نطلب إعادة التصوير بس.</p></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 10: results -->
+<section class="slide alt" data-title="النتائج" data-notes="كونوا صريحين: هذي تجربة البيت، بشت واحد وجهازين. أهم رقم هو الصفر: النظام ما قبل أي صورة غلط، لأن قبول المقلد أخطر من رفض الأصلي. حدّثوا الأرقام بعد صور البشوت الجديدة.">
+  <div class="head"><p class="eyebrow r" style="--i:0">النتائج</p><h2 class="r" style="--i:1">ما قبل ولا صورة غلط</h2></div>
+  <div class="row grow r" style="--i:2; gap:70px; align-items:center">
+    <div class="stat"><p class="big" data-count="6/6">6/6</p><p class="cap">صور أصلية بجهاز ثاني تعرّف عليها</p></div>
+    <div class="stat"><p class="big" data-count="0/12">0/12</p><p class="cap">صور لمناطق ثانية، ما قبل ولا وحدة</p></div>
+    <div class="stat"><p class="big" data-count="2-5">2–5</p><p class="cap">ثواني لكل تحقق، على معالج عادي</p></div>
+  </div>
+  <p class="lead r" style="--i:3">المرجع بالآيفون، والتحقق بالآيباد، وبإضاءتين مختلفتين. ونفس النتائج تكررت على الموقع الحي.</p>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 11: compare -->
+<section class="slide light" data-title="المقارنة" data-notes="الـQR عندنا موجود، بس دوره يدلّ على الشهادة. والنقطة المهمة للحرفيين: ما نلمس البشت ولا نغيّر فيه شي.">
+  <div class="head"><p class="eyebrow r" style="--i:0">المقارنة</p><h2 class="r" style="--i:1">ليش مو شريحة NFC أو ملصق QR؟</h2></div>
+  <table class="cmp r" style="--i:2">
+    <tr><th style="width:28%">الطريقة</th><th>ممكن تنتقل لبشت ثاني؟</th><th>ممكن تنسخ؟</th></tr>
+    <tr><td>شهادة ورقية</td><td>إيه، تنفك وتنعلق</td><td>إيه، تنطبع</td></tr>
+    <tr><td>ملصق QR</td><td>إيه، ينشال</td><td>إيه، ينصوّر وينطبع</td></tr>
+    <tr><td>شريحة NFC</td><td>إيه، تنشال وتنخاط على غيره</td><td>صعب، لكنها تكلّف وتنضاف للبشت</td></tr>
+    <tr class="us"><td>خَتْم</td><td>لا، البصمة جزء من البشت نفسه</td><td>لا، الغرز اليدوية ما تتكرر</td></tr>
+  </table>
+  <p class="lead r" style="--i:3">وما نضيف أي شي على البشت: لا شريحة، ولا خياطة، ولا تغيير في الحرفة.</p>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 12: try it -->
+<section class="slide" data-title="جرّبوه" data-notes="الموقع حي. افتحوه قبل العرض بدقيقة عشان الخادم يصحى. لو تعطل الإنترنت: النظام يشتغل كامل على اللابتوب، وعندنا التسجيل الحقيقي.">
+  <div class="row grow" style="align-items:center; gap:90px">
+    <div class="head" style="flex:1; gap:28px">
+      <p class="eyebrow r" style="--i:0">جرّبوه الحين</p>
+      <h2 class="r" style="--i:1">النظام شغّال</h2>
+      <p class="lead r" style="--i:2">امسحوا الرمز وشوفوا شهادة بشت موثّق، بنفس الصفحة اللي يشوفها المشتري.</p>
+      <div class="row r" style="--i:3; gap:14px; flex-wrap:wrap"><span class="pill">توثيق</span><span class="pill">شهادة وQR</span><span class="pill">تحقق بالكاميرا</span><span class="pill">سجل ما ينعدّل</span></div>
+    </div>
+    <div class="f" style="--i:2; background:#F3EADA; border-radius:32px; padding:44px; text-align:center">
+      <img src="assets/qr.png" alt="" style="width:440px; height:440px; display:block">
+      <p style="font-size:26px; font-weight:600; color:#1A1612; margin-top:16px">شهادة بشت تجريبي</p>
+    </div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 13: the hood, future concept -->
+<section class="slide alt" data-title="القمع (تصوّر مستقبلي)" data-live="cone" data-notes="هذا تصوّر للخطوة الجاية، ما انطبع للحين. قمع صغير يركب عليه الجوال مع إضاءة LED من الداخل. يثبّت المسافة والإضاءة، فتطلع صور التوثيق نفسها كل مرة. المشتري ما يحتاجه، بس جهة التوثيق.">
+  <canvas id="cone" class="full"></canvas>
+  <div class="head" style="position:absolute; top:110px; right:140px; width:720px; z-index:2; gap:24px">
+    <span class="badge-future r" style="--i:0; align-self:flex-start">تصوّر مستقبلي</span>
+    <h2 class="r" style="--i:1">قمع التوثيق</h2>
+    <p class="lead r" style="--i:2">الجوال فوق، والإضاءة ثابتة من الداخل، والمسافة 15 سم دائمًا. فتطلع صورة التوثيق نفسها في كل مرة، وفي أي محل.</p>
+    <div class="row r" style="--i:3; gap:14px; flex-wrap:wrap"><span class="pill">طباعة ثلاثية الأبعاد</span><span class="pill">إضاءة LED</span><span class="pill">لجهة التوثيق بس</span></div>
+  </div>
+</section>
+
+<!-- 14: business -->
+<section class="slide" data-title="نموذج العمل" data-notes="البائع هو المستفيد: الشهادة ترفع سعر الأصلي وتزيد ثقة المشتري. السعر نحدده بعد التجربة مع المحلات. الشراكة المستهدفة مثل هيئة التراث أو الغرفة التجارية بالأحساء.">
+  <div class="head"><p class="eyebrow r" style="--i:0">نموذج العمل</p><h2 class="r" style="--i:1">المستفيد من الشهادة هو اللي يدفع</h2></div>
+  <div class="row grow" style="align-items:center">
+    <div class="card r" style="--i:2"><h3>المشتري</h3><p>التحقق مجاني دائمًا، عشان ما يتردد أحد يتحقق.</p></div>
+    <div class="card r" style="--i:3"><h3>الحرفي والمحل</h3><p>رسوم توثيق بسيطة لكل بشت، أو اشتراك للمحلات اللي توثّق كثير.</p></div>
+    <div class="card r" style="--i:4"><h3>الجهات الرسمية</h3><p>شراكة تعتمد خَتْم شهادةَ أصالة للمنتج الحساوي.</p></div>
+  </div>
+  <div class="row r" style="--i:5; gap:20px; align-items:center"><span class="pill">1 · تجربة مجانية مع محل في القيصرية</span><span class="small">←</span><span class="pill">2 · رسوم توثيق أو اشتراك</span><span class="small">←</span><span class="pill">3 · شراكة رسمية وتوسّع</span></div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 15: ready -->
+<section class="slide alt" data-title="الجاهزية" data-notes="فكرنا في الإطلاق الحقيقي من الحين. DISK ما قبل ولا صورة غلط في المقارنة، ويحتاج ضبط حدود على بيانات أكثر.">
+  <div class="head"><p class="eyebrow r" style="--i:0">الجاهزية</p><h2 class="r" style="--i:1">مبني للتشغيل الحقيقي، مو للعرض بس</h2></div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:28px" class="grow">
+    <div class="card r" style="--i:2"><h3>تكلفة تشغيل شبه صفر</h3><p>معالج عادي بدون كرت شاشة، والخادم يطفي نفسه لما ما أحد يستخدمه.</p></div>
+    <div class="card r" style="--i:3"><h3>سجل ما ينعدّل</h3><p>كل توثيق وتحقق ينسجل في سجل مربوط ببصمات، فأي تعديل قديم ينكشف.</p></div>
+    <div class="card r" style="--i:4"><h3>يشتغل بدون إنترنت</h3><p>النظام كامل يشتغل على لابتوب، والجوالات تتصل فيه عبر الواي فاي.</p></div>
+    <div class="card r" style="--i:5"><h3>الرخصة التجارية محلولة</h3><p>رخصة SuperPoint للبحث فقط، والبديل التجاري DISK جاهز بإعداد واحد.</p></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 16: next -->
+<section class="slide light" data-title="الخطوات الجاية" data-notes="كونوا صريحين: التلف والتصليح ما اختبرناه للحين. حدّثوا عدد البشوت بعد التصوير الجديد.">
+  <div class="head"><p class="eyebrow r" style="--i:0">الخطوات الجاية</p><h2 class="r" style="--i:1">من الهاكاثون إلى سوق القيصرية</h2></div>
+  <div class="row grow" style="align-items:center">
+    <div class="card r" style="--i:2"><p class="num">1</p><h3>بيانات أكثر</h3><p>نوسّع الاختبار لبشوت أكثر، منها بشوت بنفس النقشة.</p></div>
+    <div class="card r" style="--i:3"><p class="num">2</p><h3>التلف والتصليح</h3><p>نختبر البشت بعد ما ينقطع جزء من الزري أو يتصلّح.</p></div>
+    <div class="card r" style="--i:4"><p class="num">3</p><h3>القمع والرخصة</h3><p>نطبع القمع، وننتقل لمستخرج برخصة تجارية.</p></div>
+    <div class="card r" style="--i:5"><p class="num">4</p><h3>تجربة في السوق</h3><p>نبدأ مع محل واحد في القيصرية، ونقيس ردة فعل المشترين.</p></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 17: team -->
+<section class="slide" data-title="الفريق" data-notes="كل واحد يعرّف بنفسه ودوره بجملة وحدة.">
+  <div class="head"><p class="eyebrow r" style="--i:0">الفريق</p><h2 class="r" style="--i:1">فريق واحد، لحرفة أحسائية عريقة</h2></div>
+  <div class="row grow" style="align-items:center">
+    <div class="card r" style="--i:2"><h3>محمد آل سهو</h3><p>قائد الفريق · الفكرة والمنتج</p></div>
+    <div class="card r" style="--i:3"><h3>حيدر الجنوبي</h3><p>التقنية ومحرك المطابقة</p></div>
+    <div class="card r" style="--i:4"><h3>عبدالله السعيد</h3><p>التصوير والعمل الميداني</p></div>
+    <div class="card r" style="--i:5"><h3>محمد الغزال</h3><p>نموذج العمل والرخص</p></div>
+  </div>
+  <div class="foot"><span>خَتْم</span><span class="pn"></span></div>
+</section>
+
+<!-- 18: close -->
+<section class="slide center" data-title="الختام" data-notes="نختم بنفس الجملة: الملصق ينشال، والشهادة تنسخ، لكن الغرز ما تنسخ. شكرًا لكم، ومستعدين لأسئلتكم." style="background:radial-gradient(60% 60% at 50% 45%, #4A3714 0%, #0E0C0A 70%)">
+  <img class="f" style="width:560px" src="assets/logo-gold.svg" alt="خَتْم">
+  <p class="ruqaa r" style="--i:4; font-size:84px; color:#E7CB7E">خَتْم… للأصالة بصمة</p>
+  <p class="small r" style="--i:6">شكرًا لكم</p>
+</section>
+
+<canvas id="dust"></canvas>
+<svg id="thread" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="tg" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#B98F36"/><stop offset="1" stop-color="#F3DC98"/></linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path id="threadPath" d="" fill="none" stroke="url(#tg)" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+  <circle id="threadHead" r="7" fill="#FFF3D0" filter="url(#glow)" opacity="0"/>
+</svg>
+<div id="progress"></div>
+<div id="help"><div>
+  <p><b>→ ↓ مسافة</b> الشريحة الجاية</p>
+  <p><b>← ↑</b> الشريحة السابقة</p>
+  <p><b>F</b> ملء الشاشة</p>
+  <p><b>P</b> وضع المقدّم (نافذة ثانية فيها الملاحظات والوقت)</p>
+  <p><b>R</b> إعادة الحركة في الشريحة الحالية</p>
+  <p><b>Home / End</b> البداية / النهاية</p>
+  <p><b>?</b> إظهار/إخفاء هذي المساعدة</p>
+</div></div>
+
+</div></div>
+<script src="assets/data.js"></script>
+<script src="assets/vendor/three.min.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
