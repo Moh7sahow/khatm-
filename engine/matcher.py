@@ -97,6 +97,10 @@ def zari_mask(img: np.ndarray) -> np.ndarray:
         biggest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
         gold = np.where(labels == biggest, 255, 0).astype(np.uint8)
     gold = cv2.morphologyEx(gold, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+    # fill holes inside the band: silver motifs and dark stitches are part of the zari and carry
+    # some of its most distinctive keypoints
+    contours, _ = cv2.findContours(gold, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(gold, contours, -1, 255, thickness=cv2.FILLED)
     return gold > 0
 
 
