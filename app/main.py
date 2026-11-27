@@ -81,7 +81,17 @@ def bisht_by_token(con, token: str):
 
 @app.get("/")
 def root():
-    return RedirectResponse("/admin")
+    return FileResponse(STATIC / "home.html")
+
+
+@app.get("/api/sample")
+def sample():
+    """The most recently enrolled bisht, so the home page can link to a real certificate."""
+    with db.session() as con:
+        row = con.execute("SELECT qr_token FROM bishts ORDER BY created_at DESC LIMIT 1").fetchone()
+    if not row:
+        raise HTTPException(404)
+    return {"token": row["qr_token"]}
 
 
 @app.get("/admin")

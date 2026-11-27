@@ -20,42 +20,69 @@ const RETAKE_TIPS = {
   first_mismatch: "ما قدرنا نطابق هذي الصورة. أعد التصوير من نفس المكان في الصورة الإرشادية بالضبط.",
 };
 
+const ICONS = {
+  match: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 33 L28 45 L49 21"/></svg>',
+  retake: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M46 22a17 17 0 1 0 4 14"/><path d="M48 12v12H36"/></svg>',
+  mismatch: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M20 20 L44 44 M44 20 L20 44"/></svg>',
+};
+
 async function load() {
   const r = await fetch(`/api/bisht/${encodeURIComponent(token)}`);
   if (!r.ok) { $("loadErr").classList.remove("hidden"); return; }
   cert = await r.json();
   $("fId").textContent = cert.bisht_id;
   $("fArtisan").textContent = cert.artisan_name;
-  $("fType").textContent = cert.bisht_type || "—";
+  $("fType").textContent = cert.bisht_type || "بشت";
   $("fOrg").textContent = cert.organization;
   $("fDate").textContent = fmtDate(cert.enrolled_at);
+  $("fRefs").textContent = `${cert.references} صور لخلف الرقبة`;
   const img = document.createElement("img");
   img.src = cert.guide_image;
   img.alt = "المنطقة المطلوب تصويرها: زري الياقة من الخلف";
-  $("guideImgBox").appendChild(img);
-  $("cert").classList.remove("hidden");
-  $("guide").classList.remove("hidden");
+  $("guideImgBox").prepend(img);
+  for (const id of ["cert", "guide", "ctaBar"]) $(id).classList.remove("hidden");
+}
+
+// friendly progress text while the engine works
+const STEPS = ["نقرأ الزري…", "نطلّع نقاط الغرز…", "نطابقها بالبصمة المسجّلة…", "نتأكد إنها نفس القطعة…"];
+let stepTimer = null;
+function busy(on) {
+  $("busy").classList.toggle("hidden", !on);
+  clearInterval(stepTimer);
+  if (on) {
+    let i = 0;
+    $("busyMsg").textContent = STEPS[0];
+    stepTimer = setInterval(() => { i = Math.min(i + 1, STEPS.length - 1); $("busyMsg").textContent = STEPS[i]; }, 1100);
+  }
+}
+
+function closeResult() {
+  $("result").classList.add("hidden");
+  document.body.style.overflow = "";
 }
 
 function show(kind, title, body, extra = "") {
-  const icon = { match: "✓", retake: "!", mismatch: "✕" }[kind];
+  const again = kind === "match" ? "تحقق مرة ثانية" : "أعد التصوير";
+  $("result").className = `overlay sheet ${kind}`;
   $("result").innerHTML = `
-    <div class="result ${kind}">
-      <div class="icon">${icon}</div>
-      <h3>${title}</h3>
-      <p>${body}</p>
+    <div class="inner">
+      <div class="badge-xl">${ICONS[kind]}</div>
+      <h2>${title}</h2>
+      <p class="why">${body}</p>
       ${extra}
-    </div>
-    <button class="btn ghost" style="margin-top:12px" onclick="document.getElementById('cam').click()">
-      ${kind === "match" ? "تحقق مرة ثانية" : "أعد التصوير"}
-    </button>`;
-  $("result").classList.remove("hidden");
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+      <div class="actions">
+        <button class="btn" id="againBtn">${again}</button>
+        <button class="btn ghost" id="backBtn">رجوع للشهادة</button>
+      </div>
+    </div>`;
+  document.body.style.overflow = "hidden";
+  $("againBtn").onclick = () => { closeResult(); $("cam").click(); };
+  $("backBtn").onclick = closeResult;
 }
 
 async function verify(file) {
-  $("result").classList.add("hidden");
-  $("busy").classList.remove("hidden");
+  closeResult();
+  busy(true);
   $("go").disabled = true;
   const fd = new FormData();
   fd.append("photo", file);
@@ -66,30 +93,31 @@ async function verify(file) {
     const v = await r.json();
     let extra = "";
     if (demo) {
-      extra = `<div class="meta">غرز متطابقة: ${v.inliers} · الوقت: ${v.seconds} ث · محاولة #${v.attempt}</div>`;
-      if (v.visual) extra += `<img class="visual" src="${v.visual}" alt="الغرز المتطابقة">`;
+      extra = `<div class="proof">${v.visual ? `<img class="visual" src="${v.visual}" alt="الغرز المتطابقة بين صورتك والبصمة المسجّلة">` : ""}
+        <p class="meta">غرز متطابقة: ${v.inliers} · التغطية: ${Math.round((v.coverage || 0) * 100)}% · الوقت: ${v.seconds} ث · محاولة رقم ${v.attempt}</p></div>`;
     }
     if (v.result === "match") {
       setStrikes(0);
       show("match", "مطابق",
-        `هذه القطعة تطابق العينة المسجّلة لدى ${cert.organization} بتاريخ ${fmtDate(cert.enrolled_at)}.`, extra);
+        `هذا البشت هو نفسه اللي وثّقته ${cert.organization} بتاريخ ${fmtDate(cert.enrolled_at)}.`, extra);
     } else if (v.result === "retake") {
       show("retake", "أعد التصوير", RETAKE_TIPS[v.reason] || RETAKE_TIPS.weak_match, extra);
     } else {
       const s = getStrikes() + 1;
       setStrikes(s);
       if (s < 2) show("retake", "أعد التصوير", RETAKE_TIPS.first_mismatch, extra);
-      else show("mismatch", "غير مطابق", "هذه القطعة لا تطابق العينة المرتبطة بهذا الرمز.", extra);
+      else show("mismatch", "غير مطابق", "هذا البشت ما يطابق البصمة المسجّلة لهذا الرمز. لا تعتمد على البطاقة، واسأل البائع.", extra);
     }
   } catch (e) {
     show("retake", "تعذّر التحقق", "ما وصلت الصورة للخادم. تأكد من الاتصال وحاول مرة ثانية.");
   } finally {
-    $("busy").classList.add("hidden");
+    busy(false);
     $("go").disabled = false;
     $("cam").value = "";
   }
 }
 
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeResult(); });
 $("go").addEventListener("click", () => $("cam").click());
 $("cam").addEventListener("change", (e) => { if (e.target.files[0]) verify(e.target.files[0]); });
 load();

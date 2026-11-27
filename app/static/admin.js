@@ -27,6 +27,40 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
   ({ bishts: loadBishts, attempts: loadAttempts, audit: loadAudit }[t.dataset.tab] || (() => {}))();
 }));
 
+// photo picker: drag and drop, numbered previews, remove one
+const photos = $("photos");
+function setFiles(list) {
+  const dt = new DataTransfer();
+  [...list].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)).slice(0, 6).forEach((f) => dt.items.add(f));
+  photos.files = dt.files;
+  renderThumbs();
+}
+function renderThumbs() {
+  const files = [...photos.files];
+  $("thumbs").innerHTML = "";
+  files.forEach((f, i) => {
+    const d = document.createElement("div");
+    d.className = "thumb";
+    const canShow = !/\.(heic|heif)$/i.test(f.name);
+    d.innerHTML = `${canShow ? `<img alt="">` : `<div class="empty" style="padding:18px 4px;font-size:12px">${esc(f.name)}</div>`}
+      <span class="k">${i + 1}</span><button type="button" aria-label="احذف الصورة ${i + 1}">×</button>`;
+    if (canShow) d.querySelector("img").src = URL.createObjectURL(f);
+    d.querySelector("button").onclick = () => setFiles(files.filter((_, j) => j !== i));
+    $("thumbs").appendChild(d);
+  });
+  const n = files.length;
+  $("count").textContent = n ? `${n} من 6 صور${n < 3 ? " · نحتاج 3 على الأقل" : ""}` : "";
+}
+photos.addEventListener("change", () => setFiles(photos.files));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => setFiles([...photos.files, ...e.dataTransfer.files]));
+
+const table = (head, rows, emptyText) => rows.length
+  ? `<tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("")}`
+  : `<tr><td class="empty">${emptyText}</td></tr>`;
+
 async function loadVerifiers() {
   const r = await api("/api/verifiers");
   if (!r.ok) return;
@@ -72,24 +106,23 @@ $("enrollForm").addEventListener("submit", async (e) => {
 
 $("again").addEventListener("click", () => {
   $("enrollForm").reset();
+  renderThumbs();
   $("enrollForm").classList.remove("hidden");
   $("enrolled").classList.add("hidden");
 });
 
 async function loadBishts() {
   const rows = await (await api("/api/bishts")).json();
-  $("bishtsTable").innerHTML = "<tr><th>الرقم</th><th>الحرفي</th><th>النوع</th><th>الصور</th><th>محاولات التحقق</th><th>التاريخ</th><th></th></tr>" +
-    rows.map((b) => `<tr><td class="mono">${esc(b.bisht_id)}</td><td>${esc(b.artisan_name)}</td><td>${esc(b.bisht_type)}</td>
+  $("bishtsTable").innerHTML = table(["الرقم", "الحرفي", "النوع", "الصور", "محاولات التحقق", "التاريخ", ""], rows.map((b) => `<tr><td class="mono">${esc(b.bisht_id)}</td><td>${esc(b.artisan_name)}</td><td>${esc(b.bisht_type)}</td>
       <td>${b.refs}</td><td>${b.attempts}</td><td>${fmt(b.created_at)}</td>
-      <td><a href="/verify/${esc(b.qr_token)}" target="_blank">الشهادة</a> · <a href="/verify/${esc(b.qr_token)}?demo" target="_blank">وضع العرض</a> · <a href="/api/qr/${esc(b.qr_token)}.png" target="_blank">QR</a></td></tr>`).join("");
+      <td><a href="/verify/${esc(b.qr_token)}" target="_blank">الشهادة</a> · <a href="/verify/${esc(b.qr_token)}?demo" target="_blank">وضع العرض</a> · <a href="/api/qr/${esc(b.qr_token)}.png" target="_blank">QR</a></td></tr>`), "ما فيه بشوت موثّقة للحين.");
 }
 
 async function loadAttempts() {
   const rows = await (await api("/api/attempts")).json();
-  $("attemptsTable").innerHTML = "<tr><th>#</th><th>البشت</th><th>النتيجة</th><th>السبب</th><th>غرز متطابقة</th><th>الوقت</th><th>التاريخ</th></tr>" +
-    rows.map((a) => `<tr><td>${a.id}</td><td class="mono">${esc(a.bisht_id)}</td>
+  $("attemptsTable").innerHTML = table(["#", "البشت", "النتيجة", "السبب", "غرز متطابقة", "الوقت", "التاريخ"], rows.map((a) => `<tr><td>${a.id}</td><td class="mono">${esc(a.bisht_id)}</td>
       <td><span class="pill ${a.result}">${RESULT[a.result]}</span></td><td>${esc(REASON[a.reason] || "")}</td>
-      <td>${a.inliers}</td><td>${(a.seconds ?? 0).toFixed(1)} ث</td><td>${fmt(a.created_at)}</td></tr>`).join("");
+      <td>${a.inliers}</td><td>${(a.seconds ?? 0).toFixed(1)} ث</td><td>${fmt(a.created_at)}</td></tr>`), "ما فيه محاولات تحقق للحين.");
 }
 
 async function loadAudit() {
