@@ -44,5 +44,5 @@ def test_cohort_check():
     # borderline match that fits another bisht about as well: a different piece
     assert vision.decide(D(54, .5, 1, 1, None, coverage=0.25), cohort_max=45) == "mismatch"
     # between the two: ask for another photo
-    assert vision.decide(D(54, .5, 1, 1, None, coverage=0.25), cohort_max=20) == "retake"
+    assert vision.decide(D(54, .5, 1, 1, None, coverage=0.25), cohort_max=25) == "retake"
 

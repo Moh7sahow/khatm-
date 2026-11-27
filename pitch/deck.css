@@ -15,8 +15,8 @@ html, body { height: 100%; background: #000; overflow: hidden; }
 body { font-family: "Plex", Tahoma, sans-serif; color: var(--cream); -webkit-font-smoothing: antialiased; cursor: none; }
 body.pointer { cursor: default; }
 
-#viewport { position: fixed; inset: 0; display: grid; place-items: center; }
-#stage { position: relative; width: 1920px; height: 1080px; transform-origin: center; overflow: hidden; background: var(--ink); }
+#viewport { position: fixed; inset: 0; overflow: hidden; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; overflow: hidden; background: var(--ink); }
 
 /* ---------- slides ---------- */
 .slide {

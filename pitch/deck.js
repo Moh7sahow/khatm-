@@ -32,7 +32,7 @@ if (isPresenter) {
 
 /* ============================================================ stage scaling */
 const stage = $("#stage");
-function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s})`; }
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%, -50%) scale(${s})`; }
 addEventListener("resize", fit); fit();
 
 /* ============================================================ navigation */
