@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>خَتْم — التحقق بالجوال</title>
+<style>
+  @font-face { font-family: "Plex"; src: url("assets/IBMPlexSansArabic-400.ttf"); font-weight: 400; }
+  @font-face { font-family: "Plex"; src: url("assets/IBMPlexSansArabic-600.ttf"); font-weight: 600 700; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 390px; height: 844px; overflow: hidden; background: #0E0C0A; font-family: "Plex", sans-serif; }
+  #phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: #0E0C0A; }
+  .layer { position: absolute; inset: 0; opacity: 0; }
+  /* iOS status bar + Safari bottom bar around the real recorded page */
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 14px 32px 0; color: #F3EADA; font: 600 16px -apple-system, "Plex", sans-serif; direction: ltr; z-index: 5; }
+  .status .r { display: flex; gap: 6px; align-items: center; }
+  .page { position: absolute; top: 54px; left: 0; width: 390px; height: 664px; overflow: hidden; }
+  .page img { width: 390px; display: block; }
+  .safari { position: absolute; left: 0; right: 0; bottom: 0; height: 126px; background: rgba(28,25,21,.96); border-top: 1px solid #2E281F; padding: 12px 16px 0; }
+  .safari .url { height: 44px; border-radius: 12px; background: #2A251E; color: #CDBFA6; display: flex; align-items: center; justify-content: center; gap: 6px; font: 15px -apple-system, sans-serif; direction: ltr; }
+  .safari .home { position: absolute; bottom: 9px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #F3EADA; opacity: .8; }
+  /* camera */
+  #cam { background: #000; }
+  #view { position: absolute; left: 0; right: 0; top: 96px; height: 560px; overflow: hidden; }
+  #view img { position: absolute; width: 900px; height: 675px; left: -255px; top: -60px; }
+  .cam-top { position: absolute; top: 54px; left: 0; right: 0; height: 42px; display: flex; justify-content: center; align-items: center; color: #FFD60A; font: 600 14px -apple-system, sans-serif; letter-spacing: 1px; }
+  .cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 188px; background: #000; }
+  .modes { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; font: 600 13px -apple-system, sans-serif; color: #999; direction: ltr; letter-spacing: 1px; }
+  .modes b { color: #FFD60A; }
+  .shutter { position: absolute; top: 52px; left: 50%; width: 74px; height: 74px; margin-left: -37px; border-radius: 50%; border: 4px solid #fff; }
+  .shutter i { position: absolute; inset: 5px; border-radius: 50%; background: #fff; }
+  .zoom { position: absolute; bottom: 205px; left: 50%; margin-left: -60px; display: flex; gap: 8px; direction: ltr; }
+  .zoom span { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; font: 600 12px -apple-system, sans-serif; display: grid; place-items: center; }
+  .zoom span.on { color: #FFD60A; width: 40px; height: 40px; font-size: 13px; }
+  #focus { position: absolute; width: 96px; height: 96px; border: 1.5px solid #FFD60A; left: 150px; top: 330px; opacity: 0; }
+  #guide { position: absolute; left: 34px; right: 34px; top: 230px; height: 230px; border: 2px dashed rgba(231,203,126,.95); border-radius: 14px; opacity: 0; }
+  #guideTxt { position: absolute; top: 196px; left: 0; right: 0; text-align: center; color: #F3EADA; font: 600 15px "Plex"; text-shadow: 0 1px 6px #000; opacity: 0; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 8; }
+  /* step chip */
+  #chip { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 9; background: rgba(14,12,10,.88); color: #E7CB7E; border: 1px solid rgba(201,162,74,.6); border-radius: 999px; padding: 6px 14px; font: 600 15px "Plex"; opacity: 0; }
+  /* tap */
+  #tap { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.8); opacity: 0; z-index: 9; }
+  /* busy spinner over the recorded busy screen */
+  #spin { position: absolute; left: 111px; top: 256px; width: 168px; height: 168px; border-radius: 50%; border: 3px solid transparent; border-top-color: #C9A24A; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="phone">
+  <!-- 1: certificate -->
+  <div class="layer" id="L1">
+    <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="page"><img id="certImg" src="assets/1-cert.png" alt=""></div>
+    <div class="safari"><div class="url">🔒 khatm-web.modal.run</div><div class="home"></div></div>
+  </div>
+  <!-- 2: camera -->
+  <div class="layer" id="cam">
+    <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="cam-top">PHOTO</div>
+    <div id="view"><img id="shot" src="assets/collar-ipad.jpg" alt=""></div>
+    <div id="guide"></div><div id="guideTxt">زري الياقة من الخلف</div>
+    <div id="focus"></div>
+    <div class="zoom"><span>.5</span><span>1×</span><span class="on">2×</span></div>
+    <div class="cam-bottom"><div class="modes"><span>VIDEO</span><b>PHOTO</b><span>PORTRAIT</span></div><div class="shutter"><i id="shutterDot"></i></div></div>
+    <div id="flash"></div>
+  </div>
+  <!-- 3: busy -->
+  <div class="layer" id="L3">
+    <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="page"><img src="assets/2-busy.png" alt=""></div>
+    <div class="safari"><div class="url">🔒 khatm-web.modal.run</div><div class="home"></div></div>
+    <div id="spin"></div>
+  </div>
+  <!-- 4: result -->
+  <div class="layer" id="L4">
+    <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
+    <div class="page"><img id="resImg" src="assets/3-result.png" alt=""><img id="proofImg" src="assets/4-result-proof.png" alt="" style="position:absolute;top:0;opacity:0"></div>
+    <div class="safari"><div class="url">🔒 khatm-web.modal.run</div><div class="home"></div></div>
+  </div>
+  <div id="chip"></div>
+  <div id="tap"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const out = (u) => 1 - Math.pow(1 - u, 3);
+const STEPS = [[0, 3.2, "١ · امسح رمز البطاقة"], [3.2, 7.4, "٢ · صوّر خلف الرقبة"], [7.4, 10.0, "٣ · خَتْم يطابق الغرز"], [10.0, 99, "النتيجة: مطابق ✓"]];
+window.DUR = 15;
+window.renderFrame = (t) => {
+  // layers (cross-fades)
+  const L1 = 1 - seg(t, 3.1, 3.4), C = seg(t, 3.1, 3.4) * (1 - seg(t, 7.3, 7.6)), L3 = seg(t, 7.3, 7.6) * (1 - seg(t, 9.9, 10.2)), L4 = seg(t, 9.9, 10.2);
+  $("L1").style.opacity = L1; $("cam").style.opacity = C; $("L3").style.opacity = L3; $("L4").style.opacity = L4;
+  // 1: certificate scrolls a little, then tap on the CTA
+  $("certImg").style.transform = `translateY(${-ease(seg(t, .6, 1.8)) * 120}px)`;
+  // tap ripple (cert CTA at 2.5s, shutter at 6.6s, then "back" never)
+  const tap = (t0, x, y) => { const u = seg(t, t0, t0 + .55); return u > 0 && u < 1 ? { x, y, u } : null; };
+  const tp = tap(2.5, 195, 556) || tap(6.6, 195, 744);
+  if (tp) { $("tap").style.opacity = (1 - tp.u) * 1; $("tap").style.left = tp.x + "px"; $("tap").style.top = tp.y + "px"; $("tap").style.transform = `scale(${.6 + tp.u * .8})`; } else $("tap").style.opacity = 0;
+  // 2: camera — hand settles over the collar, guide, focus, shutter
+  const settle = out(seg(t, 3.2, 5.0));
+  const shake = (1 - settle) * 1 + .15;
+  const sx = Math.sin(t * 7.1) * 6 * shake + (1 - settle) * 60, sy = Math.cos(t * 5.3) * 5 * shake + (1 - settle) * -40;
+  const sc = 1 + (1 - settle) * .12;
+  $("shot").style.transform = `translate(${sx}px, ${sy}px) scale(${sc})`;
+  $("shot").style.filter = `blur(${(1 - seg(t, 5.2, 5.6)) * 1.6}px)`;
+  $("guide").style.opacity = seg(t, 3.8, 4.2) * (1 - seg(t, 6.4, 6.6));
+  $("guideTxt").style.opacity = $("guide").style.opacity;
+  const fu = seg(t, 5.1, 5.5);
+  $("focus").style.opacity = fu > 0 ? (t < 6.2 ? 1 : 1 - seg(t, 6.2, 6.4)) : 0;
+  $("focus").style.transform = `scale(${1.5 - out(fu) * .5})`;
+  $("shutterDot").style.transform = `scale(${t > 6.6 && t < 6.85 ? .85 : 1})`;
+  $("flash").style.opacity = t > 6.7 ? (1 - out(seg(t, 6.7, 7.1))) * .9 : 0;
+  // 3: busy spinner
+  $("spin").style.opacity = L3; $("spin").style.transform = `rotate(${t * 300}deg)`;
+  // 4: result, then the proof (matched stitches)
+  $("proofImg").style.opacity = seg(t, 12.2, 12.8);
+  // step chip
+  const st = STEPS.find(([a, b]) => t >= a && t < b);
+  $("chip").textContent = st[2];
+  const local = t - st[0];
+  $("chip").style.opacity = Math.min(out(clamp(local / .35)), 1);
+  $("chip").style.color = st[0] >= 10 ? "#8BE3B0" : "#E7CB7E";
+  $("chip").style.borderColor = st[0] >= 10 ? "rgba(76,194,126,.6)" : "rgba(201,162,74,.6)";
+};
+window.renderFrame(0);
+</script>
+</body>
+</html>

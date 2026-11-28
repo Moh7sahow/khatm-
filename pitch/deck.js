@@ -286,6 +286,14 @@ live.cone = (function () {
   return { start() { cancelAnimationFrame(raf); t0 = performance.now(); raf = requestAnimationFrame(frame); }, stop() { cancelAnimationFrame(raf); } };
 })();
 
+/* steps beside the phone follow the video */
+(function syncSteps() {
+  const v = document.getElementById("live"); if (!v) return;
+  const items = [...document.querySelectorAll(".vsteps li")];
+  const tick = () => { const t = v.currentTime; items.forEach((li) => li.classList.toggle("now", t >= +li.dataset.from && t < +li.dataset.to)); };
+  v.addEventListener("timeupdate", tick); v.addEventListener("seeked", tick); setInterval(tick, 200);
+})();
+
 /* ============================================================ start */
 const startAt = parseInt(location.hash.slice(1), 10);
 go(Number.isFinite(startAt) ? startAt - 1 : 0, true);

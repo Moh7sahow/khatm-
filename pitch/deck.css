@@ -148,3 +148,13 @@ body.presenter { cursor: default; background: #0E0C0A; overflow: auto; }
 .idea-line.strong { font-size: 124px; color: var(--cream); margin-top: 18px; }
 .idea-line.strong span { color: var(--gold2); text-shadow: 0 0 40px rgba(231,203,126,.45); }
 .idea-sub { font-size: 32px; line-height: 1.6; color: var(--body); max-width: 820px; margin-top: 14px; }
+
+/* ---------- verification steps, synced to the phone video ---------- */
+.vsteps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.vsteps li { display: flex; gap: 22px; align-items: center; padding: 18px 24px; border-radius: 20px; border: 1px solid var(--line); background: rgba(255,255,255,.02); opacity: .38; transition: opacity .4s, border-color .4s, background .4s, transform .4s; }
+.vsteps li b { width: 58px; height: 58px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: rgba(201,162,74,.14); color: var(--gold2); }
+.vsteps li h3 { font-size: 34px; }
+.vsteps li p { font-size: 24px; color: var(--muted); margin-top: 2px; }
+.vsteps li.now { opacity: 1; border-color: var(--gold); background: rgba(201,162,74,.08); transform: translateX(-8px); }
+.vsteps li.ok.now { border-color: var(--green); background: rgba(76,194,126,.08); }
+.vsteps li.ok b { background: rgba(76,194,126,.15); color: var(--green); }
