@@ -124,12 +124,12 @@ def needs_cohort(d: Decision) -> bool:
     return d.inliers < config.STRONG_INLIERS or d.coverage < config.MIN_COVERAGE
 
 
-def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int, dict]]]]) -> int:
-    """Best inlier count of the photo against other bishts (each a list of reference features)."""
-    best = 0
-    for refs in cohort[:config.COHORT_MAX_BISHTS]:
-        best = max(best, match(query, refs, top_k=2, q=q).inliers)
-    return best
+def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int, dict]]]], top_k: int = 4) -> int:
+    """Best inlier count of the photo against other bishts. One fast descriptor pre-screen ranks every
+    (bisht, photo, rotation); LightGlue + RANSAC runs only on the top few, so it adds a few seconds."""
+    ranked = sorted(((M.quick_score(f, q), f) for refs in cohort[:config.COHORT_MAX_BISHTS]
+                     for _, rots in refs for f in rots.values()), key=lambda t: t[0], reverse=True)
+    return max((M.match_features(f, q).inliers for _, f in ranked[:top_k]), default=0)
 
 
 def decide(d: Decision, cohort_max: int | None = None) -> str:
