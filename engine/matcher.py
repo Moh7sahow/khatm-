@@ -88,17 +88,17 @@ def zari_mask(img: np.ndarray) -> np.ndarray:
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
     gold = ((h >= 12) & (h <= 40) & (s >= 70) & (v >= 70)).astype(np.uint8) * 255
-    gold = cv2.morphologyEx(gold, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
-    # Keep the zari band only: the biggest gold region, picked BEFORE closing so nearby blobs stay
-    # separate. Glints on the table and patches of brown cloth also pass the colour test, and the
-    # same table shows up in every photo, so they gave false matches between bishts (field test, 27 Nov).
+    # Light clean-up first so the band stays whole but stays apart from table glints and cloth patches,
+    # which also pass the colour test and gave false matches between bishts (field test, 27 Nov).
+    gold = cv2.morphologyEx(gold, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    gold = cv2.morphologyEx(gold, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
     n, labels, stats, _ = cv2.connectedComponentsWithStats(gold, connectivity=8)
     if n > 2:
-        biggest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-        gold = np.where(labels == biggest, 255, 0).astype(np.uint8)
+        areas = stats[1:, cv2.CC_STAT_AREA]
+        gold = np.isin(labels, 1 + np.flatnonzero(areas >= 0.10 * areas.max())).astype(np.uint8) * 255
     gold = cv2.morphologyEx(gold, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
-    # fill holes inside the band: silver motifs and dark stitches are part of the zari and carry
-    # some of its most distinctive keypoints
+    gold = cv2.morphologyEx(gold, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    # fill holes inside the band: silver motifs and dark stitches are part of the zari
     contours, _ = cv2.findContours(gold, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(gold, contours, -1, 255, thickness=cv2.FILLED)
     return gold > 0
