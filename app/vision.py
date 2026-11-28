@@ -117,9 +117,11 @@ def match(query: Prepared, refs: list[tuple[int, dict[int, dict]]], top_k: int =
 
 
 def needs_cohort(d: Decision) -> bool:
-    """A match that is not overwhelming: check it against other bishts before saying yes."""
-    return (d.inliers >= config.MATCH_MIN_INLIERS and d.coverage >= config.MIN_COVERAGE
-            and d.inliers < config.STRONG_INLIERS)
+    """A match that is not overwhelming, or whose stitches sit in a narrow strip: check it against
+    other bishts before saying yes."""
+    if d.inliers < config.MATCH_MIN_INLIERS or d.coverage < config.MIN_COVERAGE_COHORT:
+        return False
+    return d.inliers < config.STRONG_INLIERS or d.coverage < config.MIN_COVERAGE
 
 
 def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int, dict]]]]) -> int:
@@ -131,9 +133,10 @@ def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int,
 
 
 def decide(d: Decision, cohort_max: int | None = None) -> str:
-    if d.inliers >= config.MATCH_MIN_INLIERS and d.coverage >= config.MIN_COVERAGE:
-        if d.inliers >= config.STRONG_INLIERS or cohort_max is None:
-            return "match"
+    enough = d.inliers >= config.MATCH_MIN_INLIERS
+    if enough and d.coverage >= config.MIN_COVERAGE and (d.inliers >= config.STRONG_INLIERS or cohort_max is None):
+        return "match"
+    if enough and d.coverage >= config.MIN_COVERAGE_COHORT and cohort_max is not None:
         if d.inliers >= config.COHORT_RATIO * max(config.COHORT_FLOOR, cohort_max):
             return "match"
         # the photo fits another bisht about as well: a different piece, or a poor photo

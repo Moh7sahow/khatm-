@@ -40,6 +40,32 @@ def _startup() -> None:
         except Exception as e:  # keep serving; the health endpoint shows the problem
             STORAGE_STATUS.update(ok=False, error=f"{type(e).__name__}: {e}")
     db.init()
+    refresh_reference_features()
+
+
+FEATURES_VERSION = "mask-2026-11-28"   # bump when engine/matcher.py changes what the features contain
+
+
+def refresh_reference_features() -> None:
+    """Recompute stored reference features from the stored enrollment photos when the engine changed,
+    so old enrollments are compared with the same zari mask as new photos."""
+    marker = config.FEATURES_DIR / "VERSION"
+    if marker.exists() and marker.read_text().strip() == FEATURES_VERSION:
+        return
+    changed = []
+    with db.session() as con:
+        rows = con.execute("SELECT image_path, features_path FROM reference_images").fetchall()
+    for r in rows:
+        img = cv2.imread(str(resolve(r["image_path"])))
+        if img is None:
+            continue
+        p = vision.prepare(img)
+        feat = resolve(r["features_path"])
+        vision.save_features(vision.reference_features(p), feat)
+        changed.append(feat)
+    marker.write_text(FEATURES_VERSION)
+    if STORAGE_STATUS["backend"] != "local" and STORAGE_STATUS["ok"]:
+        storage.push([*changed, marker])
 
 
 def backup(tasks: BackgroundTasks, *paths: Path) -> None:

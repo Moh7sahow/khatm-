@@ -23,8 +23,9 @@ EARLY_STOP_INLIERS = 80                                         # good enough, s
 # Cohort check (field test 27 Nov): different bishts reached up to 54 inliers on shared generic
 # texture (comb-teeth edges, satin stitches). A match between MATCH and STRONG must also beat every
 # other known bisht by COHORT_RATIO, because that shared texture matches all bishts about equally.
-STRONG_INLIERS = int(os.environ.get("KHATM_STRONG", 80))
+STRONG_INLIERS = int(os.environ.get("KHATM_STRONG", 150))
 COHORT_RATIO = float(os.environ.get("KHATM_COHORT_RATIO", 2.5))
+MIN_COVERAGE_COHORT = float(os.environ.get("KHATM_COVERAGE_COHORT", 0.1))  # narrow-strip matches need the cohort
 COHORT_FLOOR = 5            # treat tiny cohort scores as this, so 12 vs 2 is not "6x better"
 COHORT_MAX_BISHTS = 8       # at most this many other bishts are compared (keeps it to a few seconds)
 COHORT_DIR = Path(os.environ.get("KHATM_COHORT", ROOT.parent / "deploy" / "cohort" / "features"))
