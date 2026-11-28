@@ -132,6 +132,20 @@ def cohort_best(query: Prepared, q: dict, cohort: list[list[tuple[int, dict[int,
     return max((M.match_features(f, q).inliers for _, f in ranked[:top_k]), default=0)
 
 
+def identify(query: Prepared, q: dict, groups: dict[str, list[tuple[int, dict[int, dict]]]], top_k: int = 8):
+    """Which bisht does the photo belong to? A fast descriptor pre-screen ranks every (bisht, photo,
+    rotation); LightGlue + RANSAC runs on the top few. Returns (best bisht id or None, second-best inliers)."""
+    ranked = sorted(((M.quick_score(f, q), b, f) for b, refs in groups.items() for _, rots in refs for f in rots.values()),
+                    key=lambda t: t[0], reverse=True)
+    best: dict[str, int] = {}
+    for _, b, f in ranked[:top_k]:
+        best[b] = max(best.get(b, 0), M.match_features(f, q).inliers)
+    if not best:
+        return None, 0
+    order = sorted(best.items(), key=lambda kv: kv[1], reverse=True)
+    return order[0][0], (order[1][1] if len(order) > 1 else 0)
+
+
 def decide(d: Decision, cohort_max: int | None = None) -> str:
     enough = d.inliers >= config.MATCH_MIN_INLIERS
     if enough and d.coverage >= config.MIN_COVERAGE and (d.inliers >= config.STRONG_INLIERS or cohort_max is None):
@@ -174,6 +188,8 @@ def builtin_cohort() -> list[list[tuple[int, dict[int, dict]]]]:
     global _COHORT
     if _COHORT is None:
         _COHORT = []
+        if config.SEED_DIR.exists():   # the reference bishts are enrolled now (main.seed_bishts)
+            return _COHORT
         for f in sorted(config.COHORT_DIR.glob("*.pt")) if config.COHORT_DIR.exists() else []:
             photos = torch.load(f, weights_only=True)
             _COHORT.append(list(enumerate(photos)))

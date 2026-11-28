@@ -28,6 +28,7 @@ COHORT_RATIO = float(os.environ.get("KHATM_COHORT_RATIO", 2.5))
 MIN_COVERAGE_COHORT = float(os.environ.get("KHATM_COVERAGE_COHORT", 0.1))  # narrow-strip matches need the cohort
 COHORT_FLOOR = 5            # treat tiny cohort scores as this, so 12 vs 2 is not "6x better"
 COHORT_MAX_BISHTS = 8       # at most this many other bishts are compared (keeps it to a few seconds)
+SEED_DIR = Path(os.environ.get("KHATM_SEED", ROOT.parent / "deploy" / "cohort" / "images"))
 COHORT_DIR = Path(os.environ.get("KHATM_COHORT", ROOT.parent / "deploy" / "cohort" / "features"))
 
 # Quality gate

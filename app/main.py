@@ -41,6 +41,7 @@ def _startup() -> None:
             STORAGE_STATUS.update(ok=False, error=f"{type(e).__name__}: {e}")
     db.init()
     refresh_reference_features()
+    seed_bishts()
 
 
 FEATURES_VERSION = "mask-2026-11-28"   # bump when engine/matcher.py changes what the features contain
@@ -109,6 +110,12 @@ def bisht_by_token(con, token: str):
 @app.get("/")
 def root():
     return FileResponse(STATIC / "home.html")
+
+
+@app.get("/api/stats")
+def stats():
+    with db.session() as con:
+        return {"bishts": con.execute("SELECT COUNT(*) FROM bishts").fetchone()[0]}
 
 
 @app.get("/api/sample")
@@ -214,6 +221,75 @@ async def verify(token: str, tasks: BackgroundTasks, photo: UploadFile = File(..
     return out
 
 
+def all_bishts_refs() -> dict[str, list[tuple[int, dict]]]:
+    with db.session() as con:
+        rows = con.execute("SELECT bisht_id, id, features_path FROM reference_images ORDER BY bisht_id, id").fetchall()
+    groups: dict[str, list] = {}
+    for r in rows:
+        groups.setdefault(r["bisht_id"], []).append((r["id"], vision.load_features(resolve(r["features_path"]))))
+    return groups
+
+
+@app.post("/api/identify")
+async def identify(tasks: BackgroundTasks, photo: UploadFile = File(...), demo: bool = Form(False)):
+    """One link for everyone: find which enrolled bisht this photo belongs to, if any."""
+    t0 = time.time()
+    try:
+        prepared = vision.prepare(vision.decode(await photo.read()))
+    except Exception:
+        raise HTTPException(400, "could not read the image")
+    attempt_img = config.IMAGES_DIR / f"q_{uuid.uuid4().hex}.jpg"
+    cv2.imwrite(str(attempt_img), prepared.img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    problem = vision.quality_problem(prepared)
+    best_id, decision, second, result, reason = None, None, 0, "retake", problem
+    if not problem:
+        groups = all_bishts_refs()
+        q = vision.query_features(prepared)
+        best_id, second = vision.identify(prepared, q, groups)
+        if best_id:
+            decision = vision.match(prepared, groups[best_id], q=q)
+            others = [refs for b, refs in groups.items() if b != best_id] + vision.builtin_cohort()
+            cohort_max = max(second, vision.cohort_best(prepared, q, others)) if vision.needs_cohort(decision) else second
+            result = vision.decide(decision, cohort_max)
+            if decision.inliers >= config.STRONG_INLIERS and decision.coverage >= config.MIN_COVERAGE \
+                    and decision.inliers < config.COHORT_RATIO * max(config.COHORT_FLOOR, second):
+                result = "retake"   # two bishts both match strongly: never guess between them
+        else:
+            result = "mismatch"
+        reason = "weak_match" if result == "retake" else None
+    inliers = decision.inliers if decision else 0
+    with db.session() as con:
+        cur = con.execute(
+            "INSERT INTO verification_attempts (bisht_id, result, reason, inliers, inlier_ratio, blur, glare, "
+            "zari_fraction, seconds, image_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (best_id or "-", result, reason, inliers, decision.inlier_ratio if decision else 0.0, prepared.blur,
+             prepared.glare, prepared.zari_fraction, time.time() - t0, rel(attempt_img), db.now()))
+        attempt_id = cur.lastrowid
+        db.audit(con, "buyer", "identify", best_id, {"attempt": attempt_id, "result": result, "inliers": inliers})
+        b = bisht_by_id(con, best_id) if (best_id and result == "match") else None
+    out = {"result": result, "reason": reason, "inliers": inliers, "seconds": round(time.time() - t0, 1),
+           "attempt": attempt_id, "coverage": round(decision.coverage, 2) if decision else 0, "second": second}
+    if b:
+        out.update(bisht_id=b["bisht_id"], token=b["qr_token"], artisan_name=b["artisan_name"],
+                   bisht_type=b["bisht_type"], organization=b["organization"], enrolled_at=b["created_at"])
+    paths = [attempt_img]
+    if demo and decision and decision.result is not None and decision.inliers > 0:
+        with db.session() as con:
+            ref = con.execute("SELECT image_path FROM reference_images WHERE id = ?", (decision.best_ref,)).fetchone()
+        viz = vision.draw(cv2.imread(str(resolve(ref["image_path"]))), prepared.img, decision.result)
+        viz_path = config.IMAGES_DIR / f"viz_{attempt_id}.jpg"
+        viz_path.write_bytes(viz)
+        out["visual"] = f"/api/attempt/{attempt_id}/visual.jpg"
+        paths.append(viz_path)
+    backup(tasks, *paths)
+    return out
+
+
+def bisht_by_id(con, bisht_id: str):
+    return con.execute("SELECT b.*, v.organization FROM bishts b JOIN verifiers v ON v.id = b.verifier_id "
+                       "WHERE b.bisht_id = ?", (bisht_id,)).fetchone()
+
+
 def other_bishts_refs(bisht_id: str) -> list[list[tuple[int, dict]]]:
     """Reference features of other enrolled bishts, for the cohort check."""
     with db.session() as con:
@@ -260,6 +336,14 @@ async def enroll(tasks: BackgroundTasks, artisan_name: str = Form(...), bisht_ty
     if len(accepted) < 2:
         raise HTTPException(422, {"message": "need at least 2 good photos", "photos": report})
 
+    bisht_id, token, saved = save_enrollment(accepted, artisan_name, bisht_type, zari_type, notes, verifier_id, capture_type)
+    backup(tasks, *saved)
+    return {"bisht_id": bisht_id, "token": token, "verify_url": f"/verify/{token}",
+            "qr": f"/api/qr/{token}.png", "photos": report}
+
+
+def save_enrollment(accepted, artisan_name, bisht_type, zari_type, notes, verifier_id=1, capture_type="ambient"):
+    saved = []
     with db.session() as con:
         n = con.execute("SELECT COUNT(*) FROM bishts").fetchone()[0] + 1
         bisht_id = f"KH-{n:04d}"
@@ -279,9 +363,33 @@ async def enroll(tasks: BackgroundTasks, artisan_name: str = Form(...), bisht_ty
                         (bisht_id, capture_type, rel(img_path), rel(feat_path), p.blur, p.glare, db.now()))
         db.audit(con, f"verifier:{verifier_id}", "enroll", bisht_id,
                  {"artisan": artisan_name.strip(), "references": len(accepted), "capture_type": capture_type})
-    backup(tasks, *saved)
-    return {"bisht_id": bisht_id, "token": token, "verify_url": f"/verify/{token}",
-            "qr": f"/api/qr/{token}.png", "photos": report}
+    return bisht_id, token, saved
+
+
+# friends' bishts from the field test (deploy/cohort/images/R{n}_Z{k}.jpg), enrolled once so the demo has several
+SEED_BISHTS = {"R2": ("بشت 2", "آلي"), "R3": ("بشت 3", "يدوي حساوي"), "R4": ("بشت 4", "يدوي حساوي"),
+               "R5": ("بشت 5", "يدوي حساوي"), "R6": ("بشت 6", "يدوي حساوي")}
+
+
+def seed_bishts() -> None:
+    if not config.SEED_DIR.exists():
+        return
+    with db.session() as con:
+        done = {r["notes"] for r in con.execute("SELECT notes FROM bishts WHERE notes LIKE 'seed:%'")}
+    changed = []
+    for key, (name, kind) in SEED_BISHTS.items():
+        if f"seed:{key}" in done:
+            continue
+        accepted = []
+        for f in sorted(config.SEED_DIR.glob(f"{key}_*.jpg")):
+            p = vision.prepare(vision.decode(f.read_bytes()))
+            if vision.quality_problem(p) is None:
+                accepted.append(p)
+        if len(accepted) >= 2:
+            _, _, saved = save_enrollment(accepted, name, kind, "ذهبي", f"seed:{key}")
+            changed += saved
+    if changed and STORAGE_STATUS["backend"] != "local" and STORAGE_STATUS["ok"]:
+        storage.push([config.DB_PATH, *changed])
 
 
 def public_base(request: Request) -> str:
