@@ -21,7 +21,7 @@
   /* camera */
   #cam { background: #000; }
   #view { position: absolute; left: 0; right: 0; top: 96px; height: 560px; overflow: hidden; }
-  #view img { position: absolute; width: 900px; height: 675px; left: -255px; top: -60px; }
+  #view img { position: absolute; width: 480px; height: 640px; left: -45px; top: -40px; }
   .cam-top { position: absolute; top: 54px; left: 0; right: 0; height: 42px; display: flex; justify-content: center; align-items: center; color: #FFD60A; font: 600 14px -apple-system, sans-serif; letter-spacing: 1px; }
   .cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 188px; background: #000; }
   .modes { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 22px; font: 600 13px -apple-system, sans-serif; color: #999; direction: ltr; letter-spacing: 1px; }
@@ -45,17 +45,17 @@
 </head>
 <body>
 <div id="phone">
-  <!-- 1: certificate -->
+  <!-- 1: home (one link for everyone) -->
   <div class="layer" id="L1">
     <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
-    <div class="page"><img id="certImg" src="assets/1-cert.png" alt=""></div>
+    <div class="page"><img id="certImg" src="assets/1-home.png" alt=""></div>
     <div class="safari"><div class="url">🔒 khatm-web.modal.run</div><div class="home"></div></div>
   </div>
   <!-- 2: camera -->
   <div class="layer" id="cam">
     <div class="status"><span>9:41</span><span class="r">●●●● ▮</span></div>
     <div class="cam-top">PHOTO</div>
-    <div id="view"><img id="shot" src="assets/collar-ipad.jpg" alt=""></div>
+    <div id="view"><img id="shot" src="assets/collar-b3.jpg" alt=""></div>
     <div id="guide"></div><div id="guideTxt">زري الياقة من الخلف</div>
     <div id="focus"></div>
     <div class="zoom"><span>.5</span><span>1×</span><span class="on">2×</span></div>
@@ -84,17 +84,17 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
 const out = (u) => 1 - Math.pow(1 - u, 3);
-const STEPS = [[0, 3.2, "١ · امسح رمز البطاقة"], [3.2, 7.4, "٢ · صوّر خلف الرقبة"], [7.4, 10.0, "٣ · خَتْم يطابق الغرز"], [10.0, 99, "النتيجة: مطابق ✓"]];
+const STEPS = [[0, 3.2, "١ · افتح موقع خَتْم"], [3.2, 7.4, "٢ · صوّر خلف الرقبة"], [7.4, 10.0, "٣ · خَتْم يدوّر بين البشوت"], [10.0, 99, "النتيجة: مطابق ✓"]];
 window.DUR = 15;
 window.renderFrame = (t) => {
   // layers (cross-fades)
   const L1 = 1 - seg(t, 3.1, 3.4), C = seg(t, 3.1, 3.4) * (1 - seg(t, 7.3, 7.6)), L3 = seg(t, 7.3, 7.6) * (1 - seg(t, 9.9, 10.2)), L4 = seg(t, 9.9, 10.2);
   $("L1").style.opacity = L1; $("cam").style.opacity = C; $("L3").style.opacity = L3; $("L4").style.opacity = L4;
-  // 1: certificate scrolls a little, then tap on the CTA
-  $("certImg").style.transform = `translateY(${-ease(seg(t, .6, 1.8)) * 120}px)`;
+  // 1: home page breathes a little, then tap on «تحقق من بشت»
+  $("certImg").style.transform = `scale(${1 + ease(seg(t, 0, 2.4)) * .03})`; $("certImg").style.transformOrigin = "50% 30%";
   // tap ripple (cert CTA at 2.5s, shutter at 6.6s, then "back" never)
   const tap = (t0, x, y) => { const u = seg(t, t0, t0 + .55); return u > 0 && u < 1 ? { x, y, u } : null; };
-  const tp = tap(2.5, 195, 556) || tap(6.6, 195, 744);
+  const tp = tap(2.5, 195, 674) || tap(6.6, 195, 744);
   if (tp) { $("tap").style.opacity = (1 - tp.u) * 1; $("tap").style.left = tp.x + "px"; $("tap").style.top = tp.y + "px"; $("tap").style.transform = `scale(${.6 + tp.u * .8})`; } else $("tap").style.opacity = 0;
   // 2: camera — hand settles over the collar, guide, focus, shutter
   const settle = out(seg(t, 3.2, 5.0));
