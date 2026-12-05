@@ -1,0 +1,10 @@
+opencv-python-headless
+numpy
+kornia
+pillow
+pi-heif
+fastapi
+uvicorn[standard]
+python-multipart
+qrcode[pil]
+google-cloud-storage

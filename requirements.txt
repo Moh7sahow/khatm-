@@ -1,0 +1,12 @@
+# Engine
+torch
+opencv-python-headless
+numpy
+lightglue @ https://github.com/cvg/LightGlue/archive/refs/heads/main.zip
+pillow
+pi-heif
+# Web app
+fastapi
+uvicorn[standard]
+python-multipart
+qrcode[pil]

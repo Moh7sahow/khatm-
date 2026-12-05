@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+khatm_runtime/
+.impeccable/
+khatm-pitch.zip

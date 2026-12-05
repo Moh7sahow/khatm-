@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E0C0A">
+<title>خَتْم — لوحة التوثيق</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/fonts.css">
+<link rel="stylesheet" href="/static/style.css?v=4">
+</head>
+<body>
+<main class="wrap wide">
+  <header class="bar">
+    <a class="id" href="/"><img src="/static/logo-gold.svg" alt="خَتْم"><span class="title">لوحة التوثيق<small>لجهات التوثيق والحرفيين</small></span></a>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="enroll" role="tab">توثيق بشت جديد</button>
+    <button class="tab" data-tab="bishts" role="tab">البشوت الموثّقة</button>
+    <button class="tab" data-tab="attempts" role="tab">سجل التحقق</button>
+    <button class="tab" data-tab="audit" role="tab">سجل التدقيق</button>
+  </nav>
+
+  <!-- enroll -->
+  <section id="tab-enroll">
+    <form id="enrollForm" class="card">
+      <div class="section-title"><span class="n">1</span><h2>بيانات البشت</h2></div>
+      <div class="row2">
+        <div><label for="artisan">اسم الحرفي أو المشغل</label><input id="artisan" name="artisan_name" type="text" required placeholder="مثال: محمد الحساوي"></div>
+        <div><label for="verifier">جهة التوثيق</label><select id="verifier" name="verifier_id"></select></div>
+      </div>
+      <div class="row2">
+        <div><label for="btype">نوع البشت</label>
+          <select id="btype" name="bisht_type"><option>يدوي حساوي</option><option>آلي</option><option>غير محدد</option></select></div>
+        <div><label for="ztype">نوع الزري</label><input id="ztype" name="zari_type" type="text" placeholder="مثال: ذهبي، تلّي"></div>
+      </div>
+      <div class="row2">
+        <div><label for="ctype">طريقة التصوير</label>
+          <select id="ctype" name="capture_type"><option value="ambient">جوال بدون قمع</option><option value="cone">بالقمع</option></select></div>
+        <div><label for="notes">ملاحظات <span class="muted">(اختياري)</span></label><input id="notes" name="notes" type="text"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:26px"><span class="n">2</span><h2>صور خلف الرقبة</h2></div>
+      <p class="sub" style="margin:0">من 3 إلى 6 صور: الأولى من منتصف الظهر، وبعدها كل 4 سم على طول الزري.</p>
+      <label class="drop" id="drop" for="photos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <b>اسحب الصور هنا، أو اضغط لاختيارها</b>
+        <span>JPG أو HEIC، مباشرة من الجوال</span>
+        <input id="photos" name="photos" type="file" accept="image/*" multiple required>
+      </label>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="count" id="count"></p>
+
+      <div class="form-actions">
+        <button class="btn" id="enrollBtn">وثّق البشت</button>
+        <p id="enrollMsg" role="status"></p>
+      </div>
+    </form>
+
+    <div id="enrolled" class="card hidden">
+      <div class="done">
+        <img id="qrImg" class="qr" alt="رمز QR للبشت">
+        <div>
+          <p class="kicker">تم التوثيق ✓</p>
+          <h2 style="margin-top:4px">البشت صار له بصمة</h2>
+          <dl class="facts">
+            <dt>رقم البشت</dt><dd id="eId" class="mono"></dd>
+            <dt>الشهادة</dt><dd><a id="eLink" target="_blank" class="mono"></a></dd>
+          </dl>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px">
+            <button class="btn sm" onclick="window.print()" type="button">اطبع بطاقة القماش</button>
+            <button class="btn sm ghost" id="again" type="button">وثّق بشت ثاني</button>
+          </div>
+        </div>
+      </div>
+      <h3 style="margin-top:22px">فحص الصور</h3>
+      <div class="scroll"><table id="photoReport"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-bishts" class="card hidden"><h2>البشوت الموثّقة</h2><div class="scroll"><table id="bishtsTable"></table></div></section>
+  <section id="tab-attempts" class="card hidden"><h2>سجل التحقق</h2><div class="scroll"><table id="attemptsTable"></table></div></section>
+  <section id="tab-audit" class="card hidden"><h2>سجل التدقيق</h2><p id="chain" class="sub"></p><div class="scroll"><table id="auditTable"></table></div></section>
+</main>
+
+<div id="label">
+  <img class="q" id="labelQr" alt="">
+  <div class="t"><img src="/static/logo-ink.svg" alt="خَتْم"><b id="labelId"></b><span>امسح وتحقق</span></div>
+</div>
+
+<script src="/static/admin.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!deploy/cloudrun/requirements.txt
+!engine/matcher.py
+!app
+app/static/fonts
+app/static/icon.png
+**/__pycache__
