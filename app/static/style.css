@@ -170,6 +170,7 @@ h3 { font-size: 18px; }
 .home-hero p { color: var(--text-2); margin: 10px auto 0; max-width: 420px; }
 .how { counter-reset: s; }
 .foot { text-align: center; color: var(--text-3); font-size: 14px; margin-top: 28px; }
+.desk-cta { display: none !important; }
 .foot a { color: var(--text-3); text-decoration: underline; }
 
 .err { color: var(--red-tx); }
@@ -261,4 +262,20 @@ tbody tr:hover, tr:hover td { background: rgba(255,255,255,.015); }
   #label .t img { width: 38mm; }
   #label .t b { font-size: 10pt; direction: ltr; }
   #label .t span { font-size: 8pt; }
+}
+
+/* ---------- home on laptop / desktop ---------- */
+@media (min-width: 900px) {
+  .wrap.home {
+    max-width: 1120px; min-height: 100vh; padding: 48px 48px 32px;
+    display: grid; grid-template-columns: 1fr 440px; column-gap: 64px; align-content: center; align-items: center;
+  }
+  .home .home-hero { text-align: start; padding: 0; }
+  .home .home-hero img { height: 120px; }
+  .home .home-hero h1 { font-size: 46px; line-height: 1.35; margin-top: 22px; }
+  .home .home-hero p { margin: 16px 0 0; max-width: 520px; font-size: 19px; }
+  .home .desk-cta { display: inline-flex !important; width: auto; margin-top: 30px; padding: 0 40px; }
+  .home .card { margin: 0; }
+  .home .foot { grid-column: 1 / -1; margin-top: 40px; }
+  .home ~ .cta-bar { display: none; }
 }
